@@ -5,13 +5,11 @@ import { NotesSection } from './NotesSection'
 import { RecurringSection } from './RecurringSection'
 import { TodoSection } from './TodoSection'
 import { TomorrowSection } from './TomorrowSection'
-import { listSections, matching, notesSectionId, removeItem, recurringSectionId, sectionId, shoppingSectionId, type ListItem, type ListSection, type Lists } from './lists'
+import { listSections, matching, notesSectionId, removeItem, sectionId, shoppingSectionId, type ListItem, type ListSection, type Lists } from './lists'
 import { savedWriteKey } from './writeKey'
 
 /** The sections with no other way to reach them from the top, in page order. To do and the calendar have their own links. */
 const todoButtons = [
-  { id: recurringSectionId('daily'), label: 'Daily to do' },
-  { id: recurringSectionId('weekly'), label: 'Weekly to do' },
   { id: shoppingSectionId, label: 'Shopping list' },
   { id: notesSectionId, label: 'Notes' },
 ]
@@ -29,7 +27,7 @@ export function WatchListButtons() {
   )
 }
 
-/** Navigation: a button for Daily, Weekly, Shopping and Notes. */
+/** Navigation: buttons for Shopping list and Notes. The to-do rows link to their own sections. */
 export function ListButtons() {
   return (
     <nav aria-label="Navigation" className="navigation">
