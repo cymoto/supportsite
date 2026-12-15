@@ -402,3 +402,34 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 .event-title { font-size: 17px; }
 .event-place { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .calendar-problem { margin: 6px 0 0; font-size: 14px; }
+
+/* ---------- Daily to-do cards (click once for a red X, twice to check off) ---------- */
+
+.daily-card {
+  position: relative;
+  width: 200px;
+  height: 100%;
+  min-height: 72px;
+  justify-content: center;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.daily-card:hover, .daily-card:focus-visible { border-color: var(--teal); outline: none; }
+
+.daily-card.marked::before,
+.daily-card.marked::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 12%;
+  width: 76%;
+  height: 4px;
+  background: #e5484d;
+  border-radius: 2px;
+}
+
+.daily-card.marked::before { transform: rotate(20deg); }
+.daily-card.marked::after { transform: rotate(-20deg); }
+.daily-card.marked { border-color: #e5484d; }

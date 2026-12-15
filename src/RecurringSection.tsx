@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { announceDailyChange, onDailyChange } from './dailyChanges'
 import { QuickAddForm } from './QuickAddForm'
 import {
   addRecurring,
@@ -33,12 +34,19 @@ export function RecurringSection({ period, writeKey }: { period: Period; writeKe
 
   useEffect(reload, [reload])
   useReloadWhenShownAgain(reload)
+  useEffect(() => (period === 'daily' ? onDailyChange(reload) : undefined), [period, reload])
+
+  /** Loads again, and tells the card row at the top when the daily list changed. */
+  const changed = useCallback(() => {
+    reload()
+    if (period === 'daily') announceDailyChange()
+  }, [period, reload])
 
   return (
     <section className="list-section" id={recurringSectionId(period)}>
       <h2>{TITLES[period]}</h2>
       {writeKey && (
-        <QuickAddForm placeholder={`Add to ${TITLES[period]}`} onAdd={(title) => addRecurring(title, period, writeKey).then(reload)} />
+        <QuickAddForm placeholder={`Add to ${TITLES[period]}`} onAdd={(title) => addRecurring(title, period, writeKey).then(changed)} />
       )}
       {loadError && <p className="error">Couldn't load this list: {loadError}</p>}
       {!items && !loadError && <p className="soft">Loading...</p>}
@@ -46,7 +54,7 @@ export function RecurringSection({ period, writeKey }: { period: Period; writeKe
       {items && items.length > 0 && (
         <ul className="list">
           {items.map((item) => (
-            <RecurringRow key={item.id} item={item} period={period} writeKey={writeKey} onChange={reload} />
+            <RecurringRow key={item.id} item={item} period={period} writeKey={writeKey} onChange={changed} />
           ))}
         </ul>
       )}
