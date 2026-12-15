@@ -10,9 +10,9 @@
 //   GET    /api/todos        the to-do list, oldest first (needs session)
 //   POST   /api/todos        add { title }                (needs key)
 //   DELETE /api/todos/:id    check one off (deletes it)   (needs key)
-//   GET    /api/recurring    recurring to-dos + checked   (needs session)
-//   POST   /api/recurring    add { title }                (needs key)
-//   PUT    /api/recurring/:id  { checked } for today      (needs key)
+//   GET    /api/recurring    daily + weekly to-dos        (needs session)
+//   POST   /api/recurring    add { title, period }        (needs key)
+//   PUT    /api/recurring/:id  { checked } for this day/week (needs key)
 //   DELETE /api/recurring/:id  remove from the list       (needs key)
 //
 // Every route but /api/session and /api/unlock needs the session cookie that the right keypad code
@@ -120,35 +120,62 @@ async function removeTodo(id: number, env: Env): Promise<Response> {
   return json({ ok: true })
 }
 
-/** Today's date in Los Angeles, like 2026-12-15. Recurring to-dos uncheck when it changes. */
+type Period = 'daily' | 'weekly'
+
+/** Today's date in Los Angeles, like 2026-12-15. */
 function todayInLosAngeles(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date())
 }
 
+/** The Monday that starts this week in Los Angeles, like 2026-12-14. */
+function thisMondayInLosAngeles(): string {
+  const today = new Date(`${todayInLosAngeles()}T00:00:00Z`)
+  const daysSinceMonday = (today.getUTCDay() + 6) % 7
+  today.setUTCDate(today.getUTCDate() - daysSinceMonday)
+  return today.toISOString().slice(0, 10)
+}
+
+/**
+ * The day (daily) or week (weekly) a tick counts for. A tick from an earlier one doesn't count,
+ * so daily items uncheck at midnight and weekly items at midnight going into Monday.
+ */
+function currentPeriodKey(period: Period): string {
+  return period === 'weekly' ? thisMondayInLosAngeles() : todayInLosAngeles()
+}
+
 async function getRecurring(env: Env): Promise<Response> {
-  const { results } = await env.DB.prepare('SELECT id, title, checked_on FROM recurring ORDER BY id').all<{
+  const { results } = await env.DB.prepare('SELECT id, title, period, checked_on FROM recurring ORDER BY id').all<{
     id: number
     title: string
+    period: Period
     checked_on: string | null
   }>()
-  const today = todayInLosAngeles()
-  return json(results.map(({ id, title, checked_on }) => ({ id, title, checked: checked_on === today })))
+  return json(
+    results.map(({ id, title, period, checked_on }) => ({ id, title, period, checked: checked_on === currentPeriodKey(period) })),
+  )
 }
 
 async function addRecurring(request: Request, env: Env): Promise<Response> {
-  const body = await request.json<{ title?: string }>().catch(() => ({}) as Record<string, undefined>)
+  const body = await request.json<{ title?: string; period?: string }>().catch(() => ({}) as Record<string, undefined>)
   const title = body.title?.trim() ?? ''
+  if (body.period !== 'daily' && body.period !== 'weekly') return json({ error: 'Period must be daily or weekly' }, 400)
   if (!title || title.length > MAX_TITLE_LENGTH) return json({ error: 'A to-do must be 1 to 200 characters' }, 400)
 
-  const added = await env.DB.prepare('INSERT INTO recurring (title) VALUES (?) RETURNING id').bind(title).first<{ id: number }>()
-  return json({ id: added?.id, title, checked: false }, 201)
+  const added = await env.DB.prepare('INSERT INTO recurring (title, period) VALUES (?, ?) RETURNING id')
+    .bind(title, body.period)
+    .first<{ id: number }>()
+  return json({ id: added?.id, title, period: body.period, checked: false }, 201)
 }
 
-/** Checks a recurring to-do for today, or unchecks it. */
+/** Checks a recurring to-do for this day or week, or unchecks it. */
 async function checkRecurring(id: number, request: Request, env: Env): Promise<Response> {
   const body = await request.json<{ checked?: unknown }>().catch(() => ({}) as Record<string, undefined>)
-  const checkedOn = body.checked === true ? todayInLosAngeles() : null
-  const { meta } = await env.DB.prepare('UPDATE recurring SET checked_on = ? WHERE id = ?').bind(checkedOn, id).run()
+  const checked = body.checked === true
+  const { meta } = await env.DB.prepare(
+    `UPDATE recurring SET checked_on = CASE WHEN ? THEN (CASE period WHEN 'weekly' THEN ? ELSE ? END) END WHERE id = ?`,
+  )
+    .bind(checked ? 1 : 0, thisMondayInLosAngeles(), todayInLosAngeles(), id)
+    .run()
   if (meta.changes === 0) return json({ error: 'Not found' }, 404)
   return json({ ok: true })
 }

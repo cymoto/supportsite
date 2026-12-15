@@ -80,18 +80,24 @@ export async function removeTodo(id: number, key: string): Promise<void> {
   await callApi(`/api/todos/${id}`, key, { method: 'DELETE' })
 }
 
-export type RecurringTodo = ListItem & { checked: boolean }
+/** Daily to-dos uncheck at midnight; weekly ones at midnight going into Monday (Los Angeles time). */
+export type Period = 'daily' | 'weekly'
 
-/** The id of the recurring to-do section, so a button can jump to it. */
-export const recurringSectionId = 'recurring'
+export type RecurringTodo = ListItem & { period: Period; checked: boolean }
 
-/** Loads the recurring to-dos. `checked` is true only if it was checked today (Los Angeles time). */
-export async function loadRecurring(): Promise<RecurringTodo[]> {
-  return callApi<RecurringTodo[]>('/api/recurring')
+/** The id of each recurring section, so buttons can jump to it. */
+export function recurringSectionId(period: Period): string {
+  return `${period}-todo`
 }
 
-export async function addRecurring(title: string, key: string): Promise<void> {
-  await callApi('/api/recurring', key, { method: 'POST', body: JSON.stringify({ title }) })
+/** Loads one period's to-dos. `checked` is true only for a tick made this day or week. */
+export async function loadRecurring(period: Period): Promise<RecurringTodo[]> {
+  const all = await callApi<RecurringTodo[]>('/api/recurring')
+  return all.filter((item) => item.period === period)
+}
+
+export async function addRecurring(title: string, period: Period, key: string): Promise<void> {
+  await callApi('/api/recurring', key, { method: 'POST', body: JSON.stringify({ title, period }) })
 }
 
 /** Checks or unchecks a recurring to-do for today. */

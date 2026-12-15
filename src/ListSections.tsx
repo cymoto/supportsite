@@ -6,21 +6,31 @@ import { TodoSection } from './TodoSection'
 import { listSections, matching, removeItem, recurringSectionId, sectionId, todoSectionId, type ListItem, type ListSection, type Lists } from './lists'
 import { savedWriteKey } from './writeKey'
 
-/** One button per list that jumps down to that list. */
+/** The to-do sections, in page order, for the second row of buttons. */
+const todoButtons = [
+  { id: todoSectionId, label: 'To do' },
+  { id: recurringSectionId('daily'), label: 'Daily to do' },
+  { id: recurringSectionId('weekly'), label: 'Weekly to do' },
+]
+
+/** One button per list that jumps down to it: the watch/read lists, then a row for the to-dos. */
 export function ListButtons() {
   return (
-    <nav className="list-buttons" aria-label="Lists">
-      {listSections.map((section) => (
-        <a key={section.key} className="card button-card" href={`#${sectionId(section.key)}`}>
-          {section.label}
-        </a>
-      ))}
-      <a className="card button-card" href={`#${todoSectionId}`}>
-        To do
-      </a>
-      <a className="card button-card" href={`#${recurringSectionId}`}>
-        Recurring
-      </a>
+    <nav aria-label="Lists">
+      <div className="list-buttons">
+        {listSections.map((section) => (
+          <a key={section.key} className="card button-card" href={`#${sectionId(section.key)}`}>
+            {section.label}
+          </a>
+        ))}
+      </div>
+      <div className="list-buttons">
+        {todoButtons.map((button) => (
+          <a key={button.id} className="card button-card" href={`#${button.id}`}>
+            {button.label}
+          </a>
+        ))}
+      </div>
     </nav>
   )
 }
@@ -54,7 +64,8 @@ export function ListArea({ lists, onChange }: { lists: Lists | null; onChange: (
         />
       ))}
       <TodoSection writeKey={writeKey} />
-      <RecurringSection writeKey={writeKey} />
+      <RecurringSection period="daily" writeKey={writeKey} />
+      <RecurringSection period="weekly" writeKey={writeKey} />
     </div>
   )
 }

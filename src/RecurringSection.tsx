@@ -6,42 +6,47 @@ import {
   recurringSectionId,
   removeRecurring,
   setRecurringChecked,
+  type Period,
   type RecurringTodo,
 } from './lists'
 
+const TITLES: Record<Period, string> = { daily: 'Daily to do', weekly: 'Weekly to do' }
+const EMPTY_TEXT: Record<Period, string> = { daily: 'No daily to-dos yet.', weekly: 'No weekly to-dos yet.' }
+
 /**
- * The recurring to-dos. Ticking one crosses it out for today; everything unchecks itself
- * at midnight Los Angeles time (the server only counts a tick made today). The x removes it for good.
+ * The daily or weekly to-dos. Ticking one crosses it out. Daily ones uncheck themselves at midnight,
+ * weekly ones at midnight going into Monday, Los Angeles time (the server only counts a tick made
+ * this day or week). The x removes it for good.
  */
-export function RecurringSection({ writeKey }: { writeKey: string }) {
+export function RecurringSection({ period, writeKey }: { period: Period; writeKey: string }) {
   const [items, setItems] = useState<RecurringTodo[] | null>(null)
   const [loadError, setLoadError] = useState('')
 
   const reload = useCallback(() => {
-    loadRecurring()
+    loadRecurring(period)
       .then((loaded) => {
         setItems(loaded)
         setLoadError('')
       })
       .catch((error: Error) => setLoadError(error.message))
-  }, [])
+  }, [period])
 
   useEffect(reload, [reload])
   useReloadWhenShownAgain(reload)
 
   return (
-    <section className="list-section" id={recurringSectionId}>
-      <h2>Recurring to-do</h2>
+    <section className="list-section" id={recurringSectionId(period)}>
+      <h2>{TITLES[period]}</h2>
       {writeKey && (
-        <QuickAddForm placeholder="Add a recurring to-do" onAdd={(title) => addRecurring(title, writeKey).then(reload)} />
+        <QuickAddForm placeholder={`Add to ${TITLES[period]}`} onAdd={(title) => addRecurring(title, period, writeKey).then(reload)} />
       )}
-      {loadError && <p className="error">Couldn't load the recurring list: {loadError}</p>}
+      {loadError && <p className="error">Couldn't load this list: {loadError}</p>}
       {!items && !loadError && <p className="soft">Loading...</p>}
-      {items && items.length === 0 && <p className="soft">Nothing recurring yet.</p>}
+      {items && items.length === 0 && <p className="soft">{EMPTY_TEXT[period]}</p>}
       {items && items.length > 0 && (
         <ul className="list">
           {items.map((item) => (
-            <RecurringRow key={item.id} item={item} writeKey={writeKey} onChange={reload} />
+            <RecurringRow key={item.id} item={item} period={period} writeKey={writeKey} onChange={reload} />
           ))}
         </ul>
       )}
@@ -50,7 +55,9 @@ export function RecurringSection({ writeKey }: { writeKey: string }) {
 }
 
 /** One recurring to-do: a box that crosses it out for today, and an x that removes it. */
-function RecurringRow({ item, writeKey, onChange }: { item: RecurringTodo; writeKey: string; onChange: () => void }) {
+type RowProps = { item: RecurringTodo; period: Period; writeKey: string; onChange: () => void }
+
+function RecurringRow({ item, period, writeKey, onChange }: RowProps) {
   const [busy, setBusy] = useState(false)
 
   async function run(change: () => Promise<void>) {
@@ -82,7 +89,7 @@ function RecurringRow({ item, writeKey, onChange }: { item: RecurringTodo; write
           className="small-button remove-x"
           disabled={busy}
           onClick={() => run(() => removeRecurring(item.id, writeKey))}
-          aria-label={`Remove ${item.title} from the recurring list`}
+          aria-label={`Remove ${item.title} from ${TITLES[period]}`}
         >
           ×
         </button>
@@ -91,7 +98,7 @@ function RecurringRow({ item, writeKey, onChange }: { item: RecurringTodo; write
   )
 }
 
-/** Loads the list again when you come back to the tab, so a new day shows everything unchecked. */
+/** Loads the list again when you come back to the tab, so a new day or week shows everything unchecked. */
 function useReloadWhenShownAgain(reload: () => void) {
   useEffect(() => {
     function onVisible() {
