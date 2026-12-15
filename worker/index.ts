@@ -7,8 +7,8 @@
 //   GET    /api/key-check    is the editing key right?    (needs key)
 //   POST   /api/items        add { list, title }          (needs key)
 //   DELETE /api/items/:id    remove one item              (needs key)
-//   GET    /api/todos        the to-do list, oldest first (needs session)
-//   POST   /api/todos        add { title }                (needs key)
+//   GET    /api/todos?list=  the to-do or shopping list, oldest first (needs session)
+//   POST   /api/todos        add { title, list }          (needs key; list is todo or shopping)
 //   DELETE /api/todos/:id    check one off (deletes it)   (needs key)
 //   GET    /api/recurring    daily + weekly to-dos        (needs session)
 //   POST   /api/recurring    add { title, period }        (needs key)
@@ -65,7 +65,7 @@ async function route(request: Request, path: string, env: Env): Promise<Response
   if (!(await hasSession(env, request))) return json({ error: 'Locked' }, 401)
 
   if (request.method === 'GET' && path === '/api/lists') return getLists(env)
-  if (request.method === 'GET' && path === '/api/todos') return getTodos(env)
+  if (request.method === 'GET' && path === '/api/todos') return getTodos(env, new URL(request.url).searchParams.get('list'))
   if (request.method === 'GET' && path === '/api/recurring') return getRecurring(env)
   if (request.method === 'GET' && path === '/api/notes') return getNotes(env)
   if (request.method === 'GET' && path === '/api/headline') return getHeadline(env)
@@ -129,18 +129,30 @@ async function removeItem(id: number, env: Env): Promise<Response> {
   return json({ ok: true })
 }
 
-async function getTodos(env: Env): Promise<Response> {
-  const { results } = await env.DB.prepare('SELECT id, title FROM todos ORDER BY id').all<{ id: number; title: string }>()
+/** The plain to-do list and the shopping list share the todos table; `list` says which. */
+type TodoList = 'todo' | 'shopping'
+
+function todoList(value: unknown): TodoList | null {
+  if (value === undefined || value === null || value === 'todo') return 'todo'
+  return value === 'shopping' ? 'shopping' : null
+}
+
+async function getTodos(env: Env, listParam: string | null): Promise<Response> {
+  const list = todoList(listParam)
+  if (!list) return json({ error: 'Unknown list' }, 400)
+  const { results } = await env.DB.prepare('SELECT id, title FROM todos WHERE list = ? ORDER BY id').bind(list).all<{ id: number; title: string }>()
   return json(results)
 }
 
 async function addTodo(request: Request, env: Env): Promise<Response> {
-  const body = await request.json<{ title?: string }>().catch(() => ({}) as Record<string, undefined>)
+  const body = await request.json<{ title?: string; list?: string }>().catch(() => ({}) as Record<string, undefined>)
   const title = body.title?.trim() ?? ''
-  if (!title || title.length > MAX_TITLE_LENGTH) return json({ error: 'A to-do must be 1 to 200 characters' }, 400)
+  const list = todoList(body.list)
+  if (!list) return json({ error: 'Unknown list' }, 400)
+  if (!title || title.length > MAX_TITLE_LENGTH) return json({ error: 'An item must be 1 to 200 characters' }, 400)
 
-  const added = await env.DB.prepare('INSERT INTO todos (title) VALUES (?) RETURNING id').bind(title).first<{ id: number }>()
-  return json({ id: added?.id, title }, 201)
+  const added = await env.DB.prepare('INSERT INTO todos (title, list) VALUES (?, ?) RETURNING id').bind(title, list).first<{ id: number }>()
+  return json({ id: added?.id, title, list }, 201)
 }
 
 async function removeTodo(id: number, env: Env): Promise<Response> {

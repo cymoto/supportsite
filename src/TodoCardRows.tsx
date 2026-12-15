@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { loadRecurring, loadTodos, recurringSectionId, removeTodo, setRecurringChecked, todoSectionId } from './lists'
+import { addRecurring, addTodo, loadRecurring, loadTodos, recurringSectionId, removeTodo, setRecurringChecked, todoSectionId } from './lists'
+import { QuickAddDialog } from './QuickAddDialog'
 import { announceTodoChange, onTodoChange, type TodoKind } from './todoChanges'
 import { savedWriteKey } from './writeKey'
 
@@ -12,6 +13,9 @@ type RowSource = {
   allDoneText: string
   /** The cards still to do, plus whether the list has anything in it at all. */
   load: () => Promise<{ open: CardItem[]; total: number }>
+  /** Adds a new one, from the + button's pop-up. */
+  add: (title: string, key: string) => Promise<void>
+  emptyText: string
   /** Checks one off: crossed out for the day or week, or removed for a plain to-do. */
   finish: (id: number, key: string) => Promise<void>
 }
@@ -23,6 +27,8 @@ const SOURCES: RowSource[] = [
     kind: 'daily',
     title: 'Daily to do',
     sectionId: recurringSectionId('daily'),
+    add: (title, key) => addRecurring(title, 'daily', key),
+    emptyText: 'No daily to-dos yet.',
     allDoneText: 'All done for today.',
     load: () => loadRecurring('daily').then(openRecurring),
     finish: (id, key) => setRecurringChecked(id, true, key),
@@ -31,6 +37,8 @@ const SOURCES: RowSource[] = [
     kind: 'weekly',
     title: 'Weekly to do',
     sectionId: recurringSectionId('weekly'),
+    add: (title, key) => addRecurring(title, 'weekly', key),
+    emptyText: 'No weekly to-dos yet.',
     allDoneText: 'All done this week.',
     load: () => loadRecurring('weekly').then(openRecurring),
     finish: (id, key) => setRecurringChecked(id, true, key),
@@ -39,6 +47,8 @@ const SOURCES: RowSource[] = [
     kind: 'todo',
     title: 'To do',
     sectionId: todoSectionId,
+    add: (title, key) => addTodo(title, key),
+    emptyText: 'Nothing to do. Nice.',
     allDoneText: '',
     load: () => loadTodos().then((todos) => ({ open: todos, total: todos.length })),
     finish: (id, key) => removeTodo(id, key),
@@ -68,6 +78,13 @@ function CardRow({ source }: { source: RowSource }) {
   const [items, setItems] = useState<{ open: CardItem[]; total: number } | null>(null)
   const [marked, setMarked] = useState<Set<number>>(new Set())
   const [problem, setProblem] = useState('')
+  const [adding, setAdding] = useState(false)
+
+  async function quickAdd(title: string, key: string) {
+    await source.add(title, key)
+    reload()
+    announceTodoChange(source.kind)
+  }
 
   const reload = useCallback(() => {
     source.load().then(setItems).catch(() => setItems({ open: [], total: 0 }))
@@ -98,16 +115,24 @@ function CardRow({ source }: { source: RowSource }) {
     }
   }
 
-  if (!items || items.total === 0) return null
+  if (!items) return null
 
   return (
     <section className="calendar todo-cards">
-      <p className="eyebrow">
-        <a className="eyebrow-link" href={`#${source.sectionId}`}>
-          {source.title}
-        </a>
-      </p>
-      {items.open.length === 0 ? (
+      <div className="calendar-head">
+        <p className="eyebrow">
+          <a className="eyebrow-link" href={`#${source.sectionId}`}>
+            {source.title}
+          </a>
+        </p>
+        <button className="plus-button" onClick={() => setAdding(true)} aria-label={`Add to ${source.title}`}>
+          +
+        </button>
+      </div>
+      <QuickAddDialog open={adding} listName={source.title} onAdd={quickAdd} onClose={() => setAdding(false)} />
+      {items.total === 0 ? (
+        <p className="soft">{source.emptyText}</p>
+      ) : items.open.length === 0 ? (
         <p className="soft">{source.allDoneText}</p>
       ) : (
         <ul className="event-row">

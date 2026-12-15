@@ -63,16 +63,20 @@ export function sectionId(key: ListKey): string {
 
 export type Todo = ListItem
 
-/** The id of the to-do section, so a button can jump to it. */
-export const todoSectionId = 'todo'
+/** The plain to-do list, or the shopping list (which works the same way). */
+export type TodoList = 'todo' | 'shopping'
 
-/** Loads the to-do list, oldest first. */
-export async function loadTodos(): Promise<Todo[]> {
-  return callApi<Todo[]>('/api/todos')
+/** The ids of the to-do and shopping sections, so a button can jump to them. */
+export const todoSectionId = 'todo'
+export const shoppingSectionId = 'shopping'
+
+/** Loads the to-do list (or the shopping list), oldest first. */
+export async function loadTodos(list: TodoList = 'todo'): Promise<Todo[]> {
+  return callApi<Todo[]>(`/api/todos?list=${list}`)
 }
 
-export async function addTodo(title: string, key: string): Promise<void> {
-  await callApi('/api/todos', key, { method: 'POST', body: JSON.stringify({ title }) })
+export async function addTodo(title: string, key: string, list: TodoList = 'todo'): Promise<void> {
+  await callApi('/api/todos', key, { method: 'POST', body: JSON.stringify({ title, list }) })
 }
 
 /** Checks a to-do off, which deletes it. */

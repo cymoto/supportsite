@@ -5,7 +5,7 @@ import { EditKeyBar } from './EditKeyBar'
 import { NotesSection } from './NotesSection'
 import { RecurringSection } from './RecurringSection'
 import { TodoSection } from './TodoSection'
-import { listSections, matching, notesSectionId, removeItem, recurringSectionId, sectionId, todoSectionId, type ListItem, type ListSection, type Lists } from './lists'
+import { listSections, matching, notesSectionId, removeItem, recurringSectionId, sectionId, shoppingSectionId, todoSectionId, type ListItem, type ListSection, type Lists } from './lists'
 import { savedWriteKey } from './writeKey'
 
 /** The to-do sections and notes, in page order, for the second row of buttons. */
@@ -13,6 +13,7 @@ const todoButtons = [
   { id: todoSectionId, label: 'To do' },
   { id: recurringSectionId('daily'), label: 'Daily to do' },
   { id: recurringSectionId('weekly'), label: 'Weekly to do' },
+  { id: shoppingSectionId, label: 'Shopping list' },
   { id: notesSectionId, label: 'Notes' },
 ]
 
@@ -75,6 +76,7 @@ export function ListArea({ lists, onChange }: { lists: Lists | null; onChange: (
       <TodoSection writeKey={writeKey} />
       <RecurringSection period="daily" writeKey={writeKey} />
       <RecurringSection period="weekly" writeKey={writeKey} />
+      <TodoSection writeKey={writeKey} list="shopping" />
       <NotesSection writeKey={writeKey} />
     </div>
   )
