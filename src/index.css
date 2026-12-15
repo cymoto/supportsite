@@ -412,8 +412,9 @@ h2 { font-size: 22px; margin-bottom: 16px; }
   min-height: 120px;
   overflow-wrap: anywhere;
   justify-content: center;
+  align-items: center;
   font: inherit;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
 }
 
