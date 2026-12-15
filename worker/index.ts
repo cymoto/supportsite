@@ -14,6 +14,8 @@
 //   POST   /api/recurring    add { title, period }        (needs key)
 //   PUT    /api/recurring/:id  { checked } for this day/week (needs key)
 //   DELETE /api/recurring/:id  remove from the list       (needs key)
+//   GET    /api/notes        the notes text               (needs session)
+//   PUT    /api/notes        save { body }                (needs key)
 //
 // Every route but /api/session and /api/unlock needs the session cookie that the right keypad code
 // (Worker secret KEYPAD_CODE) gives. Writing also needs the editing key (Worker secret WRITE_KEY),
@@ -51,6 +53,7 @@ async function route(request: Request, path: string, env: Env): Promise<Response
   if (request.method === 'GET' && path === '/api/lists') return getLists(env)
   if (request.method === 'GET' && path === '/api/todos') return getTodos(env)
   if (request.method === 'GET' && path === '/api/recurring') return getRecurring(env)
+  if (request.method === 'GET' && path === '/api/notes') return getNotes(env)
 
   const denied = await checkKey(request, env)
   if (denied) return denied
@@ -64,6 +67,8 @@ async function route(request: Request, path: string, env: Env): Promise<Response
   if (request.method === 'POST' && path === '/api/todos') return addTodo(request, env)
   const todoMatch = path.match(/^\/api\/todos\/(\d+)$/)
   if (request.method === 'DELETE' && todoMatch) return removeTodo(Number(todoMatch[1]), env)
+
+  if (request.method === 'PUT' && path === '/api/notes') return saveNotes(request, env)
 
   if (request.method === 'POST' && path === '/api/recurring') return addRecurring(request, env)
   const recurringMatch = path.match(/^\/api\/recurring\/(\d+)$/)
@@ -183,6 +188,27 @@ async function checkRecurring(id: number, request: Request, env: Env): Promise<R
 async function removeRecurring(id: number, env: Env): Promise<Response> {
   const { meta } = await env.DB.prepare('DELETE FROM recurring WHERE id = ?').bind(id).run()
   if (meta.changes === 0) return json({ error: 'Not found' }, 404)
+  return json({ ok: true })
+}
+
+const MAX_NOTES_LENGTH = 50_000
+
+async function getNotes(env: Env): Promise<Response> {
+  const row = await env.DB.prepare('SELECT body FROM notes WHERE id = 1').first<{ body: string }>()
+  return json({ body: row?.body ?? '' })
+}
+
+async function saveNotes(request: Request, env: Env): Promise<Response> {
+  const body = await request.json<{ body?: unknown }>().catch(() => ({}) as Record<string, undefined>)
+  if (typeof body.body !== 'string') return json({ error: 'Notes must be text' }, 400)
+  if (body.body.length > MAX_NOTES_LENGTH) return json({ error: 'Notes can be up to 50,000 characters' }, 400)
+
+  await env.DB.prepare(
+    `INSERT INTO notes (id, body, updated_at) VALUES (1, ?, datetime('now'))
+     ON CONFLICT (id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at`,
+  )
+    .bind(body.body)
+    .run()
   return json({ ok: true })
 }
 

@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { AddItemForm } from './AddItemForm'
 import { EditKeyBar } from './EditKeyBar'
+import { NotesSection } from './NotesSection'
 import { RecurringSection } from './RecurringSection'
 import { TodoSection } from './TodoSection'
-import { listSections, matching, removeItem, recurringSectionId, sectionId, todoSectionId, type ListItem, type ListSection, type Lists } from './lists'
+import { listSections, matching, notesSectionId, removeItem, recurringSectionId, sectionId, todoSectionId, type ListItem, type ListSection, type Lists } from './lists'
 import { savedWriteKey } from './writeKey'
 
-/** The to-do sections, in page order, for the second row of buttons. */
+/** The to-do sections and notes, in page order, for the second row of buttons. */
 const todoButtons = [
   { id: todoSectionId, label: 'To do' },
   { id: recurringSectionId('daily'), label: 'Daily to do' },
   { id: recurringSectionId('weekly'), label: 'Weekly to do' },
+  { id: notesSectionId, label: 'Notes' },
 ]
 
 /** One button per list that jumps down to it: the watch/read lists, then a row for the to-dos. */
@@ -66,6 +68,7 @@ export function ListArea({ lists, onChange }: { lists: Lists | null; onChange: (
       <TodoSection writeKey={writeKey} />
       <RecurringSection period="daily" writeKey={writeKey} />
       <RecurringSection period="weekly" writeKey={writeKey} />
+      <NotesSection writeKey={writeKey} />
     </div>
   )
 }

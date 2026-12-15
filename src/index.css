@@ -333,3 +333,17 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 
 .todo-row.done span { text-decoration: line-through; opacity: 0.5; }
 .remove-x { padding: 2px 10px; font-size: 18px; line-height: 1; }
+
+/* ---------- Notes ---------- */
+
+.notes-box {
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  box-sizing: border-box;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.5;
+}
+
+.notes-status { margin: 6px 0 0; font-size: 14px; }

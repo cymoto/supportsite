@@ -110,6 +110,18 @@ export async function removeRecurring(id: number, key: string): Promise<void> {
   await callApi(`/api/recurring/${id}`, key, { method: 'DELETE' })
 }
 
+/** The id of the notes section, so a button can jump to it. */
+export const notesSectionId = 'notes'
+
+export async function loadNotes(): Promise<string> {
+  const data = await callApi<{ body: string }>('/api/notes')
+  return data.body
+}
+
+export async function saveNotes(body: string, key: string): Promise<void> {
+  await callApi('/api/notes', key, { method: 'PUT', body: JSON.stringify({ body }) })
+}
+
 /** Calls the Worker and returns its JSON, or throws its error message. */
 async function callApi<T = unknown>(path: string, key?: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
