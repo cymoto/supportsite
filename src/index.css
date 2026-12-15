@@ -453,3 +453,23 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 }
 
 .undo-mark:hover, .undo-mark:focus-visible { background: var(--teal); color: var(--bg); outline: none; }
+
+/* ---------- Section headers: a thin line from the end of the words out to the right ---------- */
+
+.eyebrow, h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eyebrow::after, h2::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--edge);
+}
+
+.calendar-head .eyebrow { flex: 1; }
+
+.navigation { margin-top: 28px; }
+.navigation .list-buttons:first-of-type { margin-top: 0; }

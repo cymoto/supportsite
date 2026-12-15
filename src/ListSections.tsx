@@ -18,7 +18,8 @@ const todoButtons = [
 /** One button per list that jumps down to it: the watch/read lists, then a row for the to-dos. */
 export function ListButtons() {
   return (
-    <nav aria-label="Lists">
+    <nav aria-label="Lists" className="navigation">
+      <p className="eyebrow">Navigation</p>
       <div className="list-buttons">
         {listSections.map((section) => (
           <a key={section.key} className="card button-card" href={`#${sectionId(section.key)}`}>
