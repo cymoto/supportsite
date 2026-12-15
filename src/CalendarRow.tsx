@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AddEventDialog } from './AddEventDialog'
 import { onCalendarChange } from './calendarChanges'
 import {
   disconnectCalendar,
@@ -20,6 +21,7 @@ type View =
 export function CalendarRow() {
   const [view, setView] = useState<View>({ kind: 'loading' })
   const [problem, setProblem] = useState(signInResultFromAddress)
+  const [addingEvent, setAddingEvent] = useState(false)
 
   async function load() {
     try {
@@ -63,11 +65,17 @@ export function CalendarRow() {
       <div className="calendar-head">
         <p className="eyebrow">Today on your calendar</p>
         {view.kind === 'events' && (
-          <button className="link-button" onClick={disconnect}>
-            Disconnect
-          </button>
+          <>
+            <button className="link-button" onClick={disconnect}>
+              Disconnect
+            </button>
+            <button className="plus-button" onClick={() => setAddingEvent(true)} aria-label="Add to calendar">
+              +
+            </button>
+          </>
         )}
       </div>
+      <AddEventDialog open={addingEvent} onClose={() => setAddingEvent(false)} />
       {view.kind === 'disconnected' && (
         <button className="small-button" onClick={connect}>
           Connect Google Calendar
