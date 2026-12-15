@@ -11,6 +11,7 @@ const TIME_ZONE = 'America/Los_Angeles'
  */
 export function AddEventDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const endRef = useRef<HTMLInputElement>(null)
   const [form, setForm] = useState<NewCalendarEvent>(blankEvent)
   const [endEdited, setEndEdited] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -37,6 +38,17 @@ export function AddEventDialog({ open, onClose }: { open: boolean; onClose: () =
       return next
     })
     if (field === 'end') setEndEdited(true)
+  }
+
+  // Typing 4 digits in Start fills in the colon, sets End to one hour later, and moves to End
+  // with its text selected, so typing 4 more digits there replaces it.
+  function typeStart(typed: string) {
+    const start = withColon(typed)
+    setForm((current) => ({ ...current, start, end: oneHourLater(start) ?? current.end }))
+    if (isWholeTime(start)) {
+      setEndEdited(false)
+      window.setTimeout(() => endRef.current?.focus(), 0)
+    }
   }
 
   async function save(submitEvent: FormEvent) {
@@ -68,10 +80,10 @@ export function AddEventDialog({ open, onClose }: { open: boolean; onClose: () =
         </Field>
         <div className="event-times">
           <Field label="Start (24-hour)">
-            <input className="text-box" value={form.start} onChange={(e) => change('start', e.target.value)} inputMode="numeric" placeholder="HH:MM" required />
+            <input className="text-box" value={form.start} onChange={(e) => typeStart(e.target.value)} onFocus={(e) => e.target.select()} inputMode="numeric" placeholder="HHMM" required />
           </Field>
           <Field label="End (24-hour)">
-            <input className="text-box" value={form.end} onChange={(e) => change('end', e.target.value)} inputMode="numeric" placeholder="HH:MM" required />
+            <input ref={endRef} className="text-box" value={form.end} onChange={(e) => change('end', withColon(e.target.value))} onFocus={(e) => e.target.select()} inputMode="numeric" placeholder="HHMM" required />
           </Field>
         </div>
         <Field label="Location">
@@ -113,6 +125,17 @@ function blankEvent(): NewCalendarEvent {
   const nextHour = Math.min(Number(parts.hour) + 1, 23)
   const start = `${String(nextHour).padStart(2, '0')}:00`
   return { title: '', date: `${parts.month}/${parts.day}/${parts.year}`, start, end: oneHourLater(start) ?? '23:59', location: '', description: '' }
+}
+
+/** Keeps only digits (4 at most) and puts the colon in for you: "1430" -> "14:30", "143" -> "14:3". */
+function withColon(typed: string): string {
+  const digits = typed.replace(/\D/g, '').slice(0, 4)
+  return digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits
+}
+
+/** True once a time has all 4 digits and is a real 24-hour time, like "09:05" or "23:59". */
+function isWholeTime(time: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(time)
 }
 
 /** "14:30" -> "15:30". Stops at 23:59 so the event stays on the same day. Null if it isn't a time yet. */
