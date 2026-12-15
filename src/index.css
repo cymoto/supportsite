@@ -527,3 +527,7 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 
 .quick-add-dialog { width: min(400px, calc(100vw - 32px)); }
 .calendar-head .eyebrow { margin-bottom: 6px; }
+
+/* ---------- Tomorrow button under today's calendar ---------- */
+
+.tomorrow-link { display: inline-block; margin-top: 12px; text-decoration: none; }

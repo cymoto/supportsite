@@ -6,6 +6,7 @@ import {
   loadCalendarStatus,
   loadTodaysEvents,
   startCalendarSignIn,
+  tomorrowSectionId,
   type CalendarEvent,
 } from './lists'
 import { savedWriteKey } from './writeKey'
@@ -92,6 +93,11 @@ export function CalendarRow() {
         </p>
       )}
       {problem && <p className="soft calendar-problem">{problem}</p>}
+      {view.kind === 'events' && (
+        <a className="small-button tomorrow-link" href={`#${tomorrowSectionId}`}>
+          Tomorrow
+        </a>
+      )}
     </section>
   )
 }

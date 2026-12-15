@@ -6,7 +6,7 @@ import { NotesSection } from './NotesSection'
 import { RecurringSection } from './RecurringSection'
 import { TodoSection } from './TodoSection'
 import { TomorrowSection } from './TomorrowSection'
-import { listSections, matching, notesSectionId, removeItem, recurringSectionId, sectionId, shoppingSectionId, todoSectionId, tomorrowSectionId, type ListItem, type ListSection, type Lists } from './lists'
+import { listSections, matching, notesSectionId, removeItem, recurringSectionId, sectionId, shoppingSectionId, todoSectionId, type ListItem, type ListSection, type Lists } from './lists'
 import { savedWriteKey } from './writeKey'
 
 /** The to-do sections and notes, in page order, for the second row of buttons. */
@@ -15,7 +15,6 @@ const todoButtons = [
   { id: recurringSectionId('daily'), label: 'Daily to do' },
   { id: recurringSectionId('weekly'), label: 'Weekly to do' },
   { id: shoppingSectionId, label: 'Shopping list' },
-  { id: tomorrowSectionId, label: 'Tomorrow' },
   { id: notesSectionId, label: 'Notes' },
 ]
 
@@ -32,7 +31,7 @@ export function WatchListButtons() {
   )
 }
 
-/** Navigation: a button for each to-do section, tomorrow's calendar and notes, plus Add to calendar. */
+/** Navigation: a button for each to-do section and notes, plus Add to calendar. */
 export function ListButtons() {
   const [addingEvent, setAddingEvent] = useState(false)
   return (
