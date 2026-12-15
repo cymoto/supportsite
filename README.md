@@ -4,7 +4,7 @@ My pick-me-up page at https://sup.cycat.dev, in the same black and teal look as 
 
 - A keypad screen with the motorcycle cat. Typing the code opens the page (this only hides it from casual visitors).
 - A random suggestion at the top (watch an anime, watch a movie or read a manga) picked from my lists.
-- A pixel cat bench pressing, events to look forward to with a countdown, and a "you can always..." list.
+- A cat sitting next to dumbbells, events to look forward to with a countdown, and a "you can always..." list.
 - My anime, movie, manga and book lists at the bottom, with live search, an Add box per list and a Remove button per item.
 
 ## Where things live

@@ -190,16 +190,16 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 
 .back-to-top { color: var(--teal-dark); font-size: 14px; }
 
-/* ---------- Workout cat ---------- */
+/* ---------- Workout cat (same line-art style as the motorcycle cat) ---------- */
 
 .workout {
   margin-top: 56px;
   text-align: center;
 }
 
-.pixel-cat {
+.workout-cat {
   width: 100%;
-  max-width: 320px;
+  max-width: 340px;
   height: auto;
 }
 

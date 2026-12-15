@@ -1,0 +1,26 @@
+<svg viewBox="80 20 340 190" xmlns="http://www.w3.org/2000/svg" width="340" height="190" role="img" aria-label="Black cat sitting next to dumbbells" fill="none" stroke="#F2EBDD" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+<!-- The floor -->
+<path d="M96 192 L404 192"/>
+<!-- The cat, drawn the same way as the motorcycle cat, moved down to sit on the floor -->
+<g transform="translate(-20 56)" stroke-width="7" fill="#141414">
+<path d="M236 134 C262 136 268 112 254 102" fill="none"/>
+<path d="M162 136 C160 118 172 104 184 92 L216 92 C228 104 240 118 238 136 Z"/>
+<path d="M172 82 C168 70 170 60 176 54 L173 28 L195 47 Q200 45 205 47 L227 28 L224 54 C230 60 232 70 228 82 C222 92 212 96 200 96 C188 96 178 92 172 82 Z"/>
+<path d="M166 134 C164 116 174 108 182 114 M234 134 C236 116 226 108 218 114" fill="none" stroke-width="4"/>
+<path d="M186 135 L186 112 Q192 104 198 112 L198 135 M202 135 L202 112 Q208 104 214 112 L214 135" fill="none" stroke-width="4"/>
+<path d="M183 135 L201 135 M199 135 L217 135" fill="none" stroke-width="4"/>
+<path d="M181 73 L188 65 L195 73 M205 73 L212 65 L219 73" fill="none" stroke="#2BB3A8" stroke-width="4"/>
+</g>
+<!-- A dumbbell lying on the floor -->
+<g stroke-width="7">
+<path d="M290 174 L336 174"/>
+<rect x="274" y="154" width="16" height="38" rx="5" fill="#2BB3A8"/>
+<rect x="336" y="154" width="16" height="38" rx="5" fill="#2BB3A8"/>
+</g>
+<!-- A dumbbell standing on its end -->
+<g stroke-width="7">
+<path d="M382 120 L382 176"/>
+<rect x="364" y="176" width="36" height="16" rx="5" fill="#2BB3A8"/>
+<rect x="364" y="104" width="36" height="16" rx="5" fill="#2BB3A8"/>
+</g>
+</svg>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BenchPressCat } from './BenchPressCat'
+import { WorkoutCat } from './WorkoutCat'
 import { ListArea, ListButtons } from './ListSections'
 import { LookingForward } from './LookingForward'
 import { Reminders } from './Reminders'
@@ -14,7 +14,7 @@ export function Home() {
     <main className="page" id="top">
       <SuggestionCard lists={lists} />
       <ListButtons />
-      <BenchPressCat />
+      <WorkoutCat />
       <LookingForward />
       <Reminders />
       {loadError ? <p className="error">Couldn't load the lists: {loadError}</p> : <ListArea lists={lists} onChange={reload} />}
