@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { loadRecurring, loadTodos, removeTodo, setRecurringChecked } from './lists'
+import { loadRecurring, loadTodos, recurringSectionId, removeTodo, setRecurringChecked, todoSectionId } from './lists'
 import { announceTodoChange, onTodoChange, type TodoKind } from './todoChanges'
 import { savedWriteKey } from './writeKey'
 
@@ -7,6 +7,8 @@ import { savedWriteKey } from './writeKey'
 type RowSource = {
   kind: TodoKind
   title: string
+  /** The list's section at the bottom; the row's header jumps there. */
+  sectionId: string
   allDoneText: string
   /** The cards still to do, plus whether the list has anything in it at all. */
   load: () => Promise<{ open: CardItem[]; total: number }>
@@ -20,6 +22,7 @@ const SOURCES: RowSource[] = [
   {
     kind: 'daily',
     title: 'Daily to do',
+    sectionId: recurringSectionId('daily'),
     allDoneText: 'All done for today.',
     load: () => loadRecurring('daily').then(openRecurring),
     finish: (id, key) => setRecurringChecked(id, true, key),
@@ -27,6 +30,7 @@ const SOURCES: RowSource[] = [
   {
     kind: 'weekly',
     title: 'Weekly to do',
+    sectionId: recurringSectionId('weekly'),
     allDoneText: 'All done this week.',
     load: () => loadRecurring('weekly').then(openRecurring),
     finish: (id, key) => setRecurringChecked(id, true, key),
@@ -34,6 +38,7 @@ const SOURCES: RowSource[] = [
   {
     kind: 'todo',
     title: 'To do',
+    sectionId: todoSectionId,
     allDoneText: '',
     load: () => loadTodos().then((todos) => ({ open: todos, total: todos.length })),
     finish: (id, key) => removeTodo(id, key),
@@ -97,7 +102,11 @@ function CardRow({ source }: { source: RowSource }) {
 
   return (
     <section className="calendar todo-cards">
-      <p className="eyebrow">{source.title}</p>
+      <p className="eyebrow">
+        <a className="eyebrow-link" href={`#${source.sectionId}`}>
+          {source.title}
+        </a>
+      </p>
       {items.open.length === 0 ? (
         <p className="soft">{source.allDoneText}</p>
       ) : (
