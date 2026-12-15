@@ -76,6 +76,7 @@ function HeadlineInput({ value, onChange, onSave, onCancel }: InputProps) {
       <input
         ref={input}
         className="headline headline-input"
+        enterKeyHint="done"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}

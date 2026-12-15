@@ -533,3 +533,37 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 /* ---------- Tomorrow button under today's calendar ---------- */
 
 .tomorrow-link { display: inline-block; margin-top: 12px; text-decoration: none; }
+
+/* ---------- Phones and touch screens ---------- */
+
+/* No double-tap zoom on buttons, so two quick taps on a to-do card count as two taps. */
+button, a, .key, input[type='checkbox'] { touch-action: manipulation; }
+body { -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
+
+/* The pop-up's boxes stay at 16px so iPhones don't zoom in when you tap one. */
+.event-field .text-box { font-size: 16px; }
+
+/* The pop-up scrolls inside itself when the phone keyboard takes half the screen. */
+.event-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+
+/* Bigger targets where there's a finger instead of a mouse. */
+@media (pointer: coarse) {
+  .plus-button { width: 36px; height: 36px; font-size: 22px; }
+  .undo-mark { top: 4px; right: 4px; padding: 6px 10px; font-size: 13px; }
+  .todo-row input[type='checkbox'] { width: 24px; height: 24px; }
+  .remove-x { padding: 6px 12px; }
+  .list-row .small-button { padding: 8px 12px; }
+  .event-actions .small-button { padding: 12px 18px; }
+  .link-button { padding: 6px 0; }
+}
+
+/* Small screens: less empty space at the top and sides, smaller headline. */
+@media (max-width: 600px) {
+  .page { padding: 20px 14px 96px; }
+  .headline { font-size: 21px; }
+  .suggestion { padding: 20px 16px; }
+  .list-section { margin-top: 40px; }
+  .event-dialog { width: calc(100vw - 16px); padding: 18px 16px; }
+  .event-actions .small-button { flex: 1; }
+  .scroll-top { right: 14px; bottom: 14px; }
+}

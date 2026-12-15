@@ -58,6 +58,7 @@ export function ListArea({ lists, onChange }: { lists: Lists | null; onChange: (
       <input
         className="text-box search-box"
         type="search"
+        enterKeyHint="search"
         placeholder="Search all lists"
         value={search}
         onChange={(event) => setSearch(event.target.value)}

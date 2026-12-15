@@ -46,6 +46,7 @@ function KeyForm({ onAccepted }: { onAccepted: (key: string) => void }) {
     <form className="add-form edit-bar" onSubmit={submit}>
       <input
         className="text-box"
+        enterKeyHint="done"
         type="password"
         value={typed}
         onChange={(event) => setTyped(event.target.value)}

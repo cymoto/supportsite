@@ -49,6 +49,7 @@ export function QuickAddDialog({ open, listName, onAdd, onClose }: Props) {
         <h2>Add to {listName}</h2>
         <input
           className="text-box"
+          enterKeyHint="done"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={`Add to ${listName}`}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { announceCalendarChange } from './calendarChanges'
 import { addCalendarEvent, type NewCalendarEvent } from './lists'
 import { savedWriteKey } from './writeKey'
@@ -11,7 +11,9 @@ const TIME_ZONE = 'America/Los_Angeles'
  */
 export function AddEventDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const startRef = useRef<HTMLInputElement>(null)
   const endRef = useRef<HTMLInputElement>(null)
+  const locationRef = useRef<HTMLInputElement>(null)
   const [form, setForm] = useState<NewCalendarEvent>(blankEvent)
   const [endEdited, setEndEdited] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -40,6 +42,13 @@ export function AddEventDialog({ open, onClose }: { open: boolean; onClose: () =
     if (field === 'end') setEndEdited(true)
   }
 
+  // Typing 8 digits in Date fills in the slashes and moves to Start. Phone number pads have no "/".
+  function typeDate(typed: string) {
+    const date = withSlashes(typed)
+    change('date', date)
+    if (date.length === 10) moveTo(startRef)
+  }
+
   // Typing 4 digits in Start fills in the colon, sets End to one hour later, and moves to End
   // with its text selected, so typing 4 more digits there replaces it.
   function typeStart(typed: string) {
@@ -47,8 +56,25 @@ export function AddEventDialog({ open, onClose }: { open: boolean; onClose: () =
     setForm((current) => ({ ...current, start, end: oneHourLater(start) ?? current.end }))
     if (isWholeTime(start)) {
       setEndEdited(false)
-      window.setTimeout(() => endRef.current?.focus(), 0)
+      moveTo(endRef)
     }
+  }
+
+  // 4 digits in End moves on to Location.
+  function typeEnd(typed: string) {
+    const end = withColon(typed)
+    change('end', end)
+    if (isWholeTime(end)) moveTo(locationRef)
+  }
+
+  // Enter (or Next on a phone keyboard) moves to the next box instead of saving half an event.
+  // Only the Add event button saves.
+  function enterMovesOn(keyEvent: KeyboardEvent<HTMLFormElement>) {
+    const box = keyEvent.target
+    if (keyEvent.key !== 'Enter' || !(box instanceof HTMLInputElement)) return
+    keyEvent.preventDefault()
+    const boxes = Array.from(keyEvent.currentTarget.querySelectorAll<HTMLElement>('input, textarea'))
+    boxes[boxes.indexOf(box) + 1]?.focus()
   }
 
   async function save(submitEvent: FormEvent) {
@@ -70,24 +96,24 @@ export function AddEventDialog({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <dialog ref={dialogRef} className="card event-dialog" onClose={onClose} aria-labelledby="add-event-title">
-      <form className="event-form" onSubmit={save}>
+      <form className="event-form" onSubmit={save} onKeyDown={enterMovesOn}>
         <h2 id="add-event-title">Add to calendar</h2>
         <Field label="Title">
-          <input className="text-box" value={form.title} onChange={(e) => change('title', e.target.value)} maxLength={200} required autoFocus />
+          <input className="text-box" value={form.title} onChange={(e) => change('title', e.target.value)} maxLength={200} enterKeyHint="next" required autoFocus />
         </Field>
         <Field label="Date (MM/DD/YYYY)">
-          <input className="text-box" value={form.date} onChange={(e) => change('date', e.target.value)} inputMode="numeric" placeholder="MM/DD/YYYY" required />
+          <input className="text-box" value={form.date} onChange={(e) => typeDate(e.target.value)} onFocus={(e) => e.target.select()} inputMode="numeric" enterKeyHint="next" placeholder="MM/DD/YYYY" required />
         </Field>
         <div className="event-times">
           <Field label="Start (24-hour)">
-            <input className="text-box" value={form.start} onChange={(e) => typeStart(e.target.value)} onFocus={(e) => e.target.select()} inputMode="numeric" placeholder="HHMM" required />
+            <input ref={startRef} className="text-box" value={form.start} onChange={(e) => typeStart(e.target.value)} onFocus={(e) => e.target.select()} inputMode="numeric" enterKeyHint="next" placeholder="HHMM" required />
           </Field>
           <Field label="End (24-hour)">
-            <input ref={endRef} className="text-box" value={form.end} onChange={(e) => change('end', withColon(e.target.value))} onFocus={(e) => e.target.select()} inputMode="numeric" placeholder="HHMM" required />
+            <input ref={endRef} className="text-box" value={form.end} onChange={(e) => typeEnd(e.target.value)} onFocus={(e) => e.target.select()} inputMode="numeric" enterKeyHint="next" placeholder="HHMM" required />
           </Field>
         </div>
         <Field label="Location">
-          <input className="text-box" value={form.location} onChange={(e) => change('location', e.target.value)} maxLength={300} />
+          <input ref={locationRef} className="text-box" value={form.location} onChange={(e) => change('location', e.target.value)} maxLength={300} enterKeyHint="next" />
         </Field>
         <Field label="Description">
           <textarea className="text-box event-description" value={form.description} onChange={(e) => change('description', e.target.value)} maxLength={5000} />
@@ -125,6 +151,19 @@ function blankEvent(): NewCalendarEvent {
   const nextHour = Math.min(Number(parts.hour) + 1, 23)
   const start = `${String(nextHour).padStart(2, '0')}:00`
   return { title: '', date: `${parts.month}/${parts.day}/${parts.year}`, start, end: oneHourLater(start) ?? '23:59', location: '', description: '' }
+}
+
+/** Focuses a box once React has drawn the latest typing. Its onFocus selects the text, so typing replaces it. */
+function moveTo(box: { current: HTMLInputElement | null }) {
+  window.setTimeout(() => box.current?.focus(), 0)
+}
+
+/** Keeps only digits (8 at most) and puts the slashes in: "12152026" -> "12/15/2026", "121" -> "12/1". */
+function withSlashes(typed: string): string {
+  const digits = typed.replace(/\D/g, '').slice(0, 8)
+  if (digits.length > 4) return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`
+  if (digits.length > 2) return `${digits.slice(0, 2)}/${digits.slice(2)}`
+  return digits
 }
 
 /** Keeps only digits (4 at most) and puts the colon in for you: "1430" -> "14:30", "143" -> "14:3". */

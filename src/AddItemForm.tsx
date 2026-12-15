@@ -33,6 +33,7 @@ export function AddItemForm({ list, label, writeKey, onAdded }: Props) {
     <form className="add-form" onSubmit={submit}>
       <input
         className="text-box"
+        enterKeyHint="done"
         value={title}
         onChange={(event) => setTitle(event.target.value)}
         placeholder={`Add to ${label}`}
