@@ -1,8 +1,9 @@
 // The Worker behind sup.cycat.dev.
 // Requests to /api/* come here; everything else is the built page in ./dist.
 //
-//   GET    /api/session      is this browser unlocked?    (open)
-//   POST   /api/unlock       { code } -> session cookie    (open, locked out after wrong tries)
+//   GET    /api/session      is this browser signed in?   (open)
+//   GET    /api/login        sends the browser to Google's sign-in (open)
+//   GET    /api/google/callback  Google sends the browser back here, for the login and the calendar
 //   GET    /api/lists        every list, newest first     (needs session)
 //   GET    /api/key-check    is the editing key right?    (needs key)
 //   POST   /api/items        add { list, title }          (needs key)
@@ -26,12 +27,12 @@
 //   POST   /api/google/disconnect  forget and revoke       (needs key)
 //   POST   /api/google/events  add { title, date, start, end, location, description } (needs key)
 //
-// Every route but /api/session and /api/unlock needs the session cookie that the right keypad code
-// (Worker secret KEYPAD_CODE) gives. Writing also needs the editing key (Worker secret WRITE_KEY),
+// Every route but /api/session, /api/login and /api/google/callback needs the session cookie that
+// signing in with Google gives. Only the Google Cloud app's test users can sign in. Writing also needs the editing key (Worker secret WRITE_KEY),
 // sent as "Authorization: Bearer <key>". Wrong codes and keys lock the sender's address out for a while.
 
-import { addEvent, canAddEvents, disconnect, finishSignIn, isConfigured, isConnected, startSignIn, todaysEvents, tomorrowsEvents, type GoogleEnv, type NewEvent } from './google'
-import { hasSession, startSession, tryKey, type TryResult } from './guard'
+import { addEvent, canAddEvents, disconnect, finishSignIn, isConfigured, startLoginSignIn, isConnected, startSignIn, todaysEvents, tomorrowsEvents, type GoogleEnv, type NewEvent } from './google'
+import { hasSession, tryKey, type TryResult } from './guard'
 
 type Env = GoogleEnv
 
@@ -58,9 +59,9 @@ export default {
 
 async function route(request: Request, path: string, env: Env): Promise<Response> {
   if (request.method === 'GET' && path === '/api/session') return json({ unlocked: await hasSession(env, request) })
-  if (request.method === 'POST' && path === '/api/unlock') return unlock(request, env)
+  if (request.method === 'GET' && path === '/api/login') return startLogin(env)
   // Google's redirect is a cross-site visit, so the SameSite=Strict session cookie isn't sent;
-  // the one-time state (made only by a signed-in browser with the editing key) guards it instead.
+  // the one-time state and its cookie (made by /api/login or the calendar's Connect) guard it instead.
   if (request.method === 'GET' && path === '/api/google/callback') return finishSignIn(request, env)
 
   if (!(await hasSession(env, request))) return json({ error: 'Locked' }, 401)
@@ -337,15 +338,11 @@ async function googleStart(env: Env): Promise<Response> {
   return json({ url }, 200, { 'Set-Cookie': cookie })
 }
 
-/** Checks the keypad code and, if right, gives this browser a session cookie. */
-async function unlock(request: Request, env: Env): Promise<Response> {
-  if (!env.KEYPAD_CODE) return json({ error: 'The keypad code is not set up on the site yet' }, 503)
-  const body = await request.json<{ code?: unknown }>().catch(() => ({}) as Record<string, undefined>)
-  const typed = typeof body.code === 'string' ? body.code : ''
-
-  const result = await tryKey(env, request, 'unlock', typed, env.KEYPAD_CODE)
-  if (result.outcome !== 'right') return refusal(result, 'Wrong code')
-  return json({ unlocked: true }, 200, { 'Set-Cookie': await startSession(env) })
+/** Sends the browser to Google's sign-in for the site itself. */
+async function startLogin(env: Env): Promise<Response> {
+  const start = await startLoginSignIn(env)
+  if (!start) return new Response(null, { status: 302, headers: { Location: '/?signin=busy' } })
+  return new Response(null, { status: 302, headers: { Location: start.url, 'Set-Cookie': start.cookie } })
 }
 
 /** A 401, 429 or 503 response when the request can't write, or null when it can. */
@@ -360,7 +357,7 @@ async function checkKey(request: Request, env: Env): Promise<Response | null> {
 function refusal(result: Exclude<TryResult, { outcome: 'right' }>, wrongMessage: string): Response {
   if (result.outcome === 'wrong') return json({ error: wrongMessage, triesLeft: result.triesLeft }, 401)
   const minutes = Math.ceil(result.retryAfterSeconds / 60)
-  const reason = result.siteWide ? 'Too many keypad tries on the site this hour.' : 'Too many wrong tries.'
+  const reason = 'Too many wrong tries.'
   return json(
     { error: `${reason} Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`, retryAfterSeconds: result.retryAfterSeconds },
     429,

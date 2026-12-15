@@ -1,13 +1,12 @@
-// Everything that keeps strangers out: the keypad session cookie, and the lockout
-// that stops anyone guessing the keypad code or the editing key.
+// Everything that keeps strangers out: the session cookie that "Sign in with Google" gives,
+// and the lockout that stops anyone guessing the editing key.
 
 export type GuardEnv = {
   DB: D1Database
-  KEYPAD_CODE?: string
   WRITE_KEY?: string
 }
 
-export type TryKind = 'unlock' | 'write'
+export type TryKind = 'write'
 
 /** Wrong tries allowed before an address is locked out. */
 const FREE_TRIES = 5
@@ -26,11 +25,7 @@ const SESSION_MS = 30 * 24 * 60 * 60 * 1000
 export type TryResult =
   | { outcome: 'right' }
   | { outcome: 'wrong'; triesLeft: number }
-  | { outcome: 'locked'; retryAfterSeconds: number; siteWide?: boolean }
-
-/** Keypad tries allowed per hour from everyone together, so many addresses can't share the guessing. */
-const UNLOCK_TRIES_PER_HOUR = 100
-const HOUR_MS = 60 * 60 * 1000
+  | { outcome: 'locked'; retryAfterSeconds: number }
 
 /**
  * Checks a typed secret against the real one.
@@ -38,16 +33,10 @@ const HOUR_MS = 60 * 60 * 1000
  * Each try is counted in the database before the secret is compared, in one statement that also
  * refuses the try if the sender is locked out. The database runs writes one at a time, so a burst
  * of guesses sent together gets counted one by one: after the 5th, the rest are refused unchecked.
- * Keypad tries also count toward a site-wide hourly cap.
  */
 export async function tryKey(env: GuardEnv, request: Request, kind: TryKind, typed: string, real: string): Promise<TryResult> {
   const sender = senderGroup(request)
   const now = Date.now()
-
-  if (kind === 'unlock') {
-    const siteWide = await claimSiteWideTry(env, now)
-    if (siteWide) return siteWide
-  }
 
   const counted = await countTry(env, sender, kind, now)
   if (!counted) return lockedFor(await lockedUntil(env, sender, kind) - now)
@@ -94,22 +83,6 @@ async function lockedUntil(env: GuardEnv, sender: string, kind: TryKind): Promis
   return row?.locked_until ?? Date.now()
 }
 
-/** Takes one of this hour's site-wide keypad tries, or answers "locked" when they're used up. */
-async function claimSiteWideTry(env: GuardEnv, now: number): Promise<TryResult | null> {
-  const windowStart = now - (now % HOUR_MS)
-  const claimed = await env.DB.prepare(
-    `INSERT INTO global_tries (kind, window_start, tries) VALUES ('unlock', ?1, 1)
-     ON CONFLICT (kind) DO UPDATE SET
-       tries = CASE WHEN window_start = ?1 THEN tries + 1 ELSE 1 END,
-       window_start = ?1
-     WHERE NOT (global_tries.window_start = ?1 AND global_tries.tries >= ${UNLOCK_TRIES_PER_HOUR})
-     RETURNING tries`,
-  )
-    .bind(windowStart)
-    .first()
-  return claimed ? null : { ...lockedFor(windowStart + HOUR_MS - now), siteWide: true }
-}
-
 /** 15 minutes at the 5th wrong try, 30 at the 6th, 60 at the 7th... up to a day. */
 function lockLength(failures: number): number {
   return Math.min(FIRST_LOCK_MS * 2 ** (failures - FREE_TRIES), MAX_LOCK_MS)
@@ -149,7 +122,7 @@ export function sameText(a: string, b: string): boolean {
 
 // ---------- Sessions ----------
 
-/** Starts a session after the right keypad code and returns the Set-Cookie header for it. */
+/** Starts a session after a Google sign-in and returns the Set-Cookie header for it. */
 export async function startSession(env: GuardEnv): Promise<string> {
   const token = randomToken()
   const now = Date.now()

@@ -1,11 +1,11 @@
-// Google Calendar: the "Connect Google Calendar" sign-in, and today's events.
+// Google: "Sign in with Google" for the site itself, the "Connect Google Calendar" sign-in, and events.
 //
 // The sign-in asks only for calendar.events: read and add events, nothing else in the account.
 // Google's refresh token is stored in D1 encrypted
 // with a key derived from the WRITE_KEY secret, and never leaves the Worker.
 // Needs Worker secrets GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
 
-import type { GuardEnv } from './guard'
+import { startSession, type GuardEnv } from './guard'
 
 export type GoogleEnv = GuardEnv & {
   GOOGLE_CLIENT_ID?: string
@@ -42,48 +42,115 @@ export async function canAddEvents(env: GoogleEnv): Promise<boolean> {
 }
 
 // ---------- Sign-in ----------
+//
+// Two sign-ins share one redirect address (so Google Cloud needs no new one):
+//   - "login": Sign in with Google to open the site. Asks only for openid + email, keeps no Google token.
+//     While the Google Cloud app is in Testing, Google lets only its test users finish this.
+//   - "calendar": Connect Google Calendar. Asks for calendar.events and keeps a refresh token.
+// Each start makes a one-time state, saved (hashed) in D1 with its purpose and set in a cookie
+// for that purpose. The callback accepts a state only once, within 10 minutes, from the same browser.
 
-/** Makes Google's sign-in address and a cookie that ties the returning sign-in to this browser. */
+type Purpose = 'login' | 'calendar'
+
+const STATE_COOKIES: Record<Purpose, string> = { calendar: STATE_COOKIE, login: 'sup_login_state' }
+/** Most unfinished logins kept at once, so nobody can fill the table by starting sign-ins. */
+const MAX_OPEN_LOGINS = 200
+
+/** Makes Google's sign-in address for Connect Google Calendar, and its state cookie. */
 export async function startSignIn(env: GoogleEnv): Promise<{ url: string; cookie: string }> {
-  const state = randomHex(32)
-  const now = Date.now()
-  await env.DB.batch([
-    env.DB.prepare('DELETE FROM oauth_states WHERE expires_at < ?').bind(now),
-    env.DB.prepare('INSERT INTO oauth_states (state_hash, expires_at) VALUES (?, ?)').bind(await sha256(state), now + STATE_MS),
-  ])
-  const params = new URLSearchParams({
-    client_id: env.GOOGLE_CLIENT_ID ?? '',
-    redirect_uri: REDIRECT_URI,
-    response_type: 'code',
+  const state = await newState(env, 'calendar')
+  return signInAddress(env, 'calendar', state, {
     scope: SCOPE,
     access_type: 'offline', // ask for a refresh token, so it stays connected
     prompt: 'consent', // Google only sends a refresh token when consent is shown
     include_granted_scopes: 'false',
-    state,
   })
+}
+
+/** Makes Google's sign-in address for opening the site, or null when too many sign-ins are open. */
+export async function startLoginSignIn(env: GoogleEnv): Promise<{ url: string; cookie: string } | null> {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return null
+  const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM oauth_states WHERE purpose = 'login' AND expires_at > ?")
+    .bind(Date.now())
+    .first<{ n: number }>()
+  if ((open?.n ?? 0) >= MAX_OPEN_LOGINS) return null
+  const state = await newState(env, 'login')
+  return signInAddress(env, 'login', state, { scope: 'openid email', prompt: 'select_account' })
+}
+
+async function newState(env: GoogleEnv, purpose: Purpose): Promise<string> {
+  const state = randomHex(32)
+  const now = Date.now()
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM oauth_states WHERE expires_at < ?').bind(now),
+    env.DB.prepare('INSERT INTO oauth_states (state_hash, expires_at, purpose) VALUES (?, ?, ?)').bind(await sha256(state), now + STATE_MS, purpose),
+  ])
+  return state
+}
+
+function signInAddress(env: GoogleEnv, purpose: Purpose, state: string, extra: Record<string, string>) {
+  const params = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID ?? '', redirect_uri: REDIRECT_URI, response_type: 'code', state, ...extra })
   // SameSite=Lax so the cookie comes back when Google sends the browser to the callback.
-  const cookie = `${STATE_COOKIE}=${state}; Path=/api/google; HttpOnly; Secure; SameSite=Lax; Max-Age=${STATE_MS / 1000}`
+  const cookie = `${STATE_COOKIES[purpose]}=${state}; Path=/api/google; HttpOnly; Secure; SameSite=Lax; Max-Age=${STATE_MS / 1000}`
   return { url: `https://accounts.google.com/o/oauth2/v2/auth?${params}`, cookie }
 }
 
 /**
- * Google sends the browser back here. Checks the state, swaps the code for tokens,
- * and stores the refresh token. Always answers with a redirect to the page.
+ * Google sends the browser back here. Works out which sign-in this is from the state cookie it
+ * carries, checks the state, swaps the code for tokens, then either starts a site session (login)
+ * or stores the calendar's refresh token. Always answers with a redirect to the page.
  */
 export async function finishSignIn(request: Request, env: GoogleEnv): Promise<Response> {
   const url = new URL(request.url)
   const state = url.searchParams.get('state') ?? ''
   const code = url.searchParams.get('code') ?? ''
-  const clearCookie = `${STATE_COOKIE}=; Path=/api/google; HttpOnly; Secure; SameSite=Lax; Max-Age=0`
+  const purpose: Purpose = readCookie(request, STATE_COOKIES.login) === state ? 'login' : 'calendar'
+  const clearCookie = `${STATE_COOKIES[purpose]}=; Path=/api/google; HttpOnly; Secure; SameSite=Lax; Max-Age=0`
+  const fail = purpose === 'login' ? '/?signin=error' : '/?calendar=error'
 
-  const stateOk = state !== '' && readCookie(request, STATE_COOKIE) === state && (await useState(env, state))
-  if (!stateOk || !code || !isConfigured(env)) return backToPage('error', clearCookie)
+  const stateOk = state !== '' && readCookie(request, STATE_COOKIES[purpose]) === state && (await useState(env, state, purpose))
+  if (!stateOk || !code || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return redirect(fail, [clearCookie])
 
   const tokens = await askGoogleForTokens(env, { grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI })
-  if (!tokens?.refresh_token) return backToPage('error', clearCookie)
 
+  if (purpose === 'login') {
+    if (!isGoodLogin(env, tokens?.id_token)) return redirect(fail, [clearCookie])
+    return redirect('/', [clearCookie, await startSession(env)])
+  }
+
+  if (!isConfigured(env) || !tokens?.refresh_token) return redirect(fail, [clearCookie])
   await saveRefreshToken(env, tokens.refresh_token, tokens.scope ?? '')
-  return backToPage('connected', clearCookie)
+  return redirect('/?calendar=connected', [clearCookie])
+}
+
+/**
+ * True when Google's ID token is for this app, still fresh, and for a verified email.
+ * The token came straight from Google's token endpoint over HTTPS, in exchange for a one-time code
+ * and our client secret, so its signature doesn't need checking again (OpenID Connect allows this).
+ * Who may sign in at all is Google's call: while the app is in Testing, only its test users get a code.
+ */
+function isGoodLogin(env: GoogleEnv, idToken: string | undefined): boolean {
+  const claims = idToken ? readJwtPayload(idToken) : null
+  if (!claims) return false
+  const fromGoogle = claims.iss === 'https://accounts.google.com' || claims.iss === 'accounts.google.com'
+  const forThisApp = claims.aud === env.GOOGLE_CLIENT_ID
+  const fresh = typeof claims.exp === 'number' && claims.exp * 1000 > Date.now()
+  return fromGoogle && forThisApp && fresh && claims.email_verified === true
+}
+
+function readJwtPayload(jwt: string): Record<string, unknown> | null {
+  try {
+    const part = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    return JSON.parse(atob(part.padEnd(part.length + ((4 - (part.length % 4)) % 4), '=')))
+  } catch {
+    return null
+  }
+}
+
+function redirect(location: string, cookies: string[]): Response {
+  const headers = new Headers({ Location: location, 'Cache-Control': 'no-store' })
+  for (const cookie of cookies) headers.append('Set-Cookie', cookie)
+  return new Response(null, { status: 302, headers })
 }
 
 /** Forgets the connection here and asks Google to revoke it. */
@@ -99,16 +166,12 @@ export async function disconnect(env: GoogleEnv): Promise<void> {
   }
 }
 
-/** True once, for a state this site made in the last 10 minutes. Each state works only once. */
-async function useState(env: GoogleEnv, state: string): Promise<boolean> {
-  const { meta } = await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash = ? AND expires_at > ?')
-    .bind(await sha256(state), Date.now())
+/** True once, for a state this site made for this purpose in the last 10 minutes. Each state works only once. */
+async function useState(env: GoogleEnv, state: string, purpose: Purpose): Promise<boolean> {
+  const { meta } = await env.DB.prepare('DELETE FROM oauth_states WHERE state_hash = ? AND purpose = ? AND expires_at > ?')
+    .bind(await sha256(state), purpose, Date.now())
     .run()
   return meta.changes === 1
-}
-
-function backToPage(result: 'connected' | 'error', cookie: string): Response {
-  return new Response(null, { status: 302, headers: { Location: `/?calendar=${result}`, 'Set-Cookie': cookie } })
 }
 
 // ---------- Today's events ----------
@@ -243,7 +306,7 @@ function offsetOn(date: string): string {
 
 // ---------- Talking to Google's token endpoint ----------
 
-type TokenAnswer = { access_token?: string; refresh_token?: string; scope?: string }
+type TokenAnswer = { access_token?: string; refresh_token?: string; scope?: string; id_token?: string }
 
 async function askGoogleForTokens(env: GoogleEnv, fields: Record<string, string>): Promise<TokenAnswer | null> {
   const response = await fetch('https://oauth2.googleapis.com/token', {

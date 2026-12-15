@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Home } from './Home'
-import { Keypad } from './Keypad'
+import { SignIn } from './SignIn'
 import { isUnlocked } from './unlock'
 
 type Gate = 'checking' | 'locked' | 'unlocked'
 
-/** Asks the server whether this browser is unlocked, then shows the keypad or the page. */
+/** Asks the server whether this browser is signed in, then shows the sign-in screen or the page. */
 export function App() {
   const [gate, setGate] = useState<Gate>('checking')
 
@@ -16,6 +16,6 @@ export function App() {
   }, [])
 
   if (gate === 'checking') return null
-  if (gate === 'locked') return <Keypad onUnlock={() => setGate('unlocked')} />
+  if (gate === 'locked') return <SignIn />
   return <Home />
 }

@@ -57,44 +57,14 @@ h2 { font-size: 22px; margin-bottom: 16px; }
   height: auto;
 }
 
-.dots { display: flex; gap: 12px; }
-
-.dot {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--edge);
-  border-radius: 50%;
+.sign-in-button {
+  padding: 14px 28px;
+  border-color: var(--teal);
+  font: 700 18px ui-monospace, monospace;
+  text-decoration: none;
 }
 
-.dot.filled { background: var(--teal); border-color: var(--teal); }
-
-.shake { animation: shake 0.35s; }
-
-@keyframes shake {
-  25% { transform: translateX(-8px); }
-  75% { transform: translateX(8px); }
-}
-
-.keypad {
-  display: grid;
-  grid-template-columns: repeat(3, 72px);
-  gap: 14px;
-}
-
-.key {
-  height: 72px;
-  background: var(--card);
-  border: 2px solid var(--edge);
-  border-radius: 50%;
-  color: var(--ink);
-  font: 600 26px ui-monospace, monospace;
-  cursor: pointer;
-  transition: background 0.1s, border-color 0.1s, transform 0.08s;
-}
-
-.key:hover, .key:focus-visible { border-color: var(--teal); outline: none; }
-.key:active { background: var(--edge); transform: scale(0.94); }
-.key-clear, .key-back { color: var(--soft); font-size: 22px; }
+.sign-in-button:hover, .sign-in-button:focus-visible { background: var(--card); }
 
 /* ---------- Cards (same as cycat.dev) ---------- */
 
@@ -537,7 +507,7 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 /* ---------- Phones and touch screens ---------- */
 
 /* No double-tap zoom on buttons, so two quick taps on a to-do card count as two taps. */
-button, a, .key, input[type='checkbox'] { touch-action: manipulation; }
+button, a, input[type='checkbox'] { touch-action: manipulation; }
 body { -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
 
 /* The pop-up's boxes stay at 16px so iPhones don't zoom in when you tap one. */
