@@ -1,0 +1,278 @@
+/* Black and teal, matching cycat.dev. */
+:root {
+  --bg: #060a0b;
+  --card: #0b1315;
+  --edge: #1f8f84;
+  --teal: #5eead4;
+  --teal-dark: #14b8a6;
+  --ink: #e4f3f1;
+  --soft: #94b3b0;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+
+h1, h2 {
+  margin: 0;
+  color: var(--teal);
+  font-family: ui-monospace, monospace;
+}
+
+h2 { font-size: 22px; margin-bottom: 16px; }
+
+.soft { color: var(--soft); }
+
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 48px 20px 96px;
+}
+
+/* ---------- Lock screen ---------- */
+
+.lock {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 32px 20px;
+}
+
+.hero-cat {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+}
+
+.dots { display: flex; gap: 12px; }
+
+.dot {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+}
+
+.dot.filled { background: var(--teal); border-color: var(--teal); }
+
+.shake { animation: shake 0.35s; }
+
+@keyframes shake {
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 14px;
+}
+
+.key {
+  height: 72px;
+  background: var(--card);
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  color: var(--ink);
+  font: 600 26px ui-monospace, monospace;
+  cursor: pointer;
+  transition: background 0.1s, border-color 0.1s, transform 0.08s;
+}
+
+.key:hover, .key:focus-visible { border-color: var(--teal); outline: none; }
+.key:active { background: var(--edge); transform: scale(0.94); }
+.key-clear, .key-back { color: var(--soft); font-size: 22px; }
+
+/* ---------- Cards (same as cycat.dev) ---------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px;
+  background: var(--card);
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-name { font-size: 18px; font-weight: 700; }
+.card-desc { font-size: 14px; color: var(--soft); }
+
+.block { margin-top: 56px; }
+
+/* ---------- Suggestion ---------- */
+
+.suggestion {
+  padding: 28px 24px;
+  background: var(--card);
+  border: 2px solid var(--teal);
+  border-radius: 8px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: var(--soft);
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.suggestion h1 { font-size: clamp(28px, 5vw, 44px); }
+
+.suggestion-title {
+  margin: 4px 0 20px;
+  font-size: clamp(20px, 3.5vw, 26px);
+}
+
+.small-button {
+  padding: 8px 14px;
+  background: none;
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+  color: var(--teal);
+  font: inherit;
+  cursor: pointer;
+}
+
+.small-button:hover, .small-button:focus-visible { border-color: var(--teal); outline: none; }
+
+/* ---------- List buttons and lists ---------- */
+
+.list-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.button-card {
+  align-items: center;
+  font: 700 18px ui-monospace, monospace;
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.button-card:hover, .button-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--teal);
+  outline: none;
+}
+
+.list-section {
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 2px solid var(--card);
+  scroll-margin-top: 16px;
+}
+
+.list { margin: 0 0 12px; padding: 0; list-style: none; font-size: 18px; }
+.list li { padding: 8px 0; border-bottom: 1px solid var(--card); }
+
+.back-to-top { color: var(--teal-dark); font-size: 14px; }
+
+/* ---------- Workout cat ---------- */
+
+.workout {
+  margin-top: 56px;
+  text-align: center;
+}
+
+.pixel-cat {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+}
+
+.workout-line {
+  margin: 8px 0 0;
+  color: var(--teal);
+  font: 700 22px ui-monospace, monospace;
+}
+
+/* ---------- Countdown and reminders ---------- */
+
+.countdown {
+  color: var(--teal);
+  font: 700 26px ui-monospace, monospace;
+}
+
+.reminder { justify-content: center; min-height: 72px; }
+
+.reminder-art {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+}
+
+/* ---------- Editing the lists ---------- */
+
+.list-area { margin-top: 56px; }
+
+.edit-bar { margin: 0 0 16px; }
+
+.text-box {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+}
+
+.text-box:focus { border-color: var(--teal); outline: none; }
+
+.search-box { width: 100%; font-size: 18px; }
+
+.add-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.add-form .error { flex-basis: 100%; margin: 0; }
+
+.list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.list-row .small-button { padding: 4px 10px; font-size: 14px; }
+
+.small-button:disabled { opacity: 0.5; cursor: default; }
+
+.link-button {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--teal-dark);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.error { color: #fca5a5; }

@@ -1,0 +1,72 @@
+// Everything about the watch/read lists: their shape, their sections,
+// and the calls to the lists database (the Worker's /api routes).
+
+export type ListItem = {
+  id: number
+  title: string
+}
+
+export type ListKey = 'anime' | 'movies' | 'manga' | 'books'
+
+export type Lists = Record<ListKey, ListItem[]>
+
+export type ListSection = {
+  key: ListKey
+  label: string
+  /** What the top suggestion says, e.g. "Watch an anime". Leave out to keep it out of suggestions. */
+  activity?: string
+}
+
+/** The sections, in page order. */
+export const listSections: ListSection[] = [
+  { key: 'anime', label: 'Anime', activity: 'Watch an anime' },
+  { key: 'movies', label: 'Movies', activity: 'Watch a movie' },
+  { key: 'manga', label: 'Manga', activity: 'Read a manga' },
+  { key: 'books', label: 'Books' },
+]
+
+/** Loads every list from the database. */
+export async function loadLists(): Promise<Lists> {
+  return callApi<Lists>('/api/lists')
+}
+
+/** Adds a title to a list. Throws with "Already on the list" for a repeat. */
+export async function addItem(list: ListKey, title: string, key: string): Promise<void> {
+  await callApi('/api/items', key, { method: 'POST', body: JSON.stringify({ list, title }) })
+}
+
+/** Removes one item for good. */
+export async function removeItem(id: number, key: string): Promise<void> {
+  await callApi(`/api/items/${id}`, key, { method: 'DELETE' })
+}
+
+/** True if the database accepts this editing key. */
+export async function isKeyRight(key: string): Promise<boolean> {
+  try {
+    await callApi('/api/key-check', key)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** The titles whose name contains the search text (any case). */
+export function matching(items: ListItem[], search: string): ListItem[] {
+  const wanted = search.trim().toLowerCase()
+  return items.filter((item) => item.title.toLowerCase().includes(wanted))
+}
+
+/** The id that a section's heading uses, so buttons can jump to it. */
+export function sectionId(key: ListKey): string {
+  return `list-${key}`
+}
+
+/** Calls the Worker and returns its JSON, or throws its error message. */
+async function callApi<T = unknown>(path: string, key?: string, init: RequestInit = {}): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (key) headers.Authorization = `Bearer ${key}`
+  const response = await fetch(path, { ...init, headers })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data.error ?? `Request failed (${response.status})`)
+  return data as T
+}

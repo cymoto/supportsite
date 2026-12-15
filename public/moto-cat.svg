@@ -1,0 +1,26 @@
+<svg viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" width="600" height="300" role="img" aria-label="Black cat sitting on a motorcycle" fill="none" stroke="#F2EBDD" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="130" cy="215" r="68"/>
+<circle cx="130" cy="215" r="10"/>
+<circle cx="470" cy="215" r="68"/>
+<circle cx="470" cy="215" r="10"/>
+<path d="M130 190 L262 187 A10 10 0 0 1 262 207 L130 240 A25 25 0 0 1 130 190 Z" stroke-width="8"/>
+<path d="M262 196 L340 196 L404 112"/>
+<rect x="232" y="158" width="62" height="52" rx="8"/>
+<path d="M250 150 Q300 104 372 118 L362 150 Z" fill="#2BB3A8" stroke="#2BB3A8"/>
+<path d="M61 175 A80 80 0 0 1 170 146"/>
+<path d="M214 152 L218.1 162.6 L201.5 160.7 L214.3 171.5 L197.7 169.5 L210.5 180.3 L193.9 178.4 L198 189" stroke-width="4"/>
+<path d="M404 112 L470 215"/>
+<path d="M384 92 L412 110 L432 84"/>
+<circle cx="434" cy="128" r="13"/>
+<path d="M262 222 L110 252"/>
+<path d="M138 144 C140 136 160 133 200 133 C228 133 244 132 254 134 L254 150 C232 153 196 156 158 157 C146 157 138 152 138 144 Z" fill="#141414" stroke-width="7"/>
+<g stroke-width="7" fill="#141414">
+<path d="M236 134 C262 136 268 112 254 102" fill="none"/>
+<path d="M162 136 C160 118 172 104 184 92 L216 92 C228 104 240 118 238 136 Z"/>
+<path d="M172 82 C168 70 170 60 176 54 L173 28 L195 47 Q200 45 205 47 L227 28 L224 54 C230 60 232 70 228 82 C222 92 212 96 200 96 C188 96 178 92 172 82 Z"/>
+<path d="M166 134 C164 116 174 108 182 114 M234 134 C236 116 226 108 218 114" fill="none" stroke-width="4"/>
+<path d="M186 135 L186 112 Q192 104 198 112 L198 135 M202 135 L202 112 Q208 104 214 112 L214 135" fill="none" stroke-width="4"/>
+<path d="M183 135 L201 135 M199 135 L217 135" fill="none" stroke-width="4"/>
+<path d="M181 73 L188 65 L195 73 M205 73 L212 65 L219 73" fill="none" stroke="#2BB3A8" stroke-width="4"/>
+</g>
+</svg>
