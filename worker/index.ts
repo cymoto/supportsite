@@ -16,6 +16,8 @@
 //   DELETE /api/recurring/:id  remove from the list       (needs key)
 //   GET    /api/notes        the notes text               (needs session)
 //   PUT    /api/notes        save { body }                (needs key)
+//   GET    /api/headline     the note at the top          (needs session)
+//   PUT    /api/headline     save { body }                (needs key)
 //
 // Every route but /api/session and /api/unlock needs the session cookie that the right keypad code
 // (Worker secret KEYPAD_CODE) gives. Writing also needs the editing key (Worker secret WRITE_KEY),
@@ -54,6 +56,7 @@ async function route(request: Request, path: string, env: Env): Promise<Response
   if (request.method === 'GET' && path === '/api/todos') return getTodos(env)
   if (request.method === 'GET' && path === '/api/recurring') return getRecurring(env)
   if (request.method === 'GET' && path === '/api/notes') return getNotes(env)
+  if (request.method === 'GET' && path === '/api/headline') return getHeadline(env)
 
   const denied = await checkKey(request, env)
   if (denied) return denied
@@ -69,6 +72,7 @@ async function route(request: Request, path: string, env: Env): Promise<Response
   if (request.method === 'DELETE' && todoMatch) return removeTodo(Number(todoMatch[1]), env)
 
   if (request.method === 'PUT' && path === '/api/notes') return saveNotes(request, env)
+  if (request.method === 'PUT' && path === '/api/headline') return saveHeadline(request, env)
 
   if (request.method === 'POST' && path === '/api/recurring') return addRecurring(request, env)
   const recurringMatch = path.match(/^\/api\/recurring\/(\d+)$/)
@@ -210,6 +214,28 @@ async function saveNotes(request: Request, env: Env): Promise<Response> {
     .bind(body.body)
     .run()
   return json({ ok: true })
+}
+
+const MAX_HEADLINE_LENGTH = 300
+
+async function getHeadline(env: Env): Promise<Response> {
+  const row = await env.DB.prepare('SELECT body FROM headline WHERE id = 1').first<{ body: string }>()
+  return json({ body: row?.body ?? '' })
+}
+
+async function saveHeadline(request: Request, env: Env): Promise<Response> {
+  const body = await request.json<{ body?: unknown }>().catch(() => ({}) as Record<string, undefined>)
+  if (typeof body.body !== 'string') return json({ error: 'The note must be text' }, 400)
+  const text = body.body.trim()
+  if (text.length > MAX_HEADLINE_LENGTH) return json({ error: 'The note can be up to 300 characters' }, 400)
+
+  await env.DB.prepare(
+    `INSERT INTO headline (id, body, updated_at) VALUES (1, ?, datetime('now'))
+     ON CONFLICT (id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at`,
+  )
+    .bind(text)
+    .run()
+  return json({ ok: true, body: text })
 }
 
 /** Checks the keypad code and, if right, gives this browser a session cookie. */

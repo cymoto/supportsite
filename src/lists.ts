@@ -122,6 +122,17 @@ export async function saveNotes(body: string, key: string): Promise<void> {
   await callApi('/api/notes', key, { method: 'PUT', body: JSON.stringify({ body }) })
 }
 
+export async function loadHeadline(): Promise<string> {
+  const data = await callApi<{ body: string }>('/api/headline')
+  return data.body
+}
+
+/** Saves the note at the top and returns it as stored (trimmed). */
+export async function saveHeadline(body: string, key: string): Promise<string> {
+  const data = await callApi<{ body: string }>('/api/headline', key, { method: 'PUT', body: JSON.stringify({ body }) })
+  return data.body
+}
+
 /** Calls the Worker and returns its JSON, or throws its error message. */
 async function callApi<T = unknown>(path: string, key?: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }

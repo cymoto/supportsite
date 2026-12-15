@@ -347,3 +347,24 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 }
 
 .notes-status { margin: 6px 0 0; font-size: 14px; }
+
+/* ---------- Positive note at the top (reads as a heading, edits in place) ---------- */
+
+.headline-wrap { margin: 8px 0 20px; }
+
+.headline {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--teal);
+  font: 700 26px/1.3 ui-monospace, monospace;
+  text-align: left;
+  cursor: text;
+}
+
+.headline.empty { color: var(--soft); opacity: 0.6; }
+.headline-input { outline: none; caret-color: var(--teal); }
+.headline-input::placeholder { color: var(--soft); opacity: 0.6; }
+.headline-problem { margin: 4px 0 0; font-size: 14px; }
