@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { AddItemForm } from './AddItemForm'
 import { EditKeyBar } from './EditKeyBar'
-import { listSections, matching, removeItem, sectionId, type ListItem, type ListSection, type Lists } from './lists'
+import { TodoSection } from './TodoSection'
+import { listSections, matching, removeItem, sectionId, todoSectionId, type ListItem, type ListSection, type Lists } from './lists'
 import { savedWriteKey } from './writeKey'
 
 /** One button per list that jumps down to that list. */
@@ -13,6 +14,9 @@ export function ListButtons() {
           {section.label}
         </a>
       ))}
+      <a className="card button-card" href={`#${todoSectionId}`}>
+        To do
+      </a>
     </nav>
   )
 }
@@ -45,6 +49,7 @@ export function ListArea({ lists, onChange }: { lists: Lists | null; onChange: (
           onChange={onChange}
         />
       ))}
+      <TodoSection writeKey={writeKey} />
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { WorkoutCat } from './WorkoutCat'
 import { ListArea, ListButtons } from './ListSections'
 import { LookingForward } from './LookingForward'
 import { Reminders } from './Reminders'
+import { ScrollTopButton } from './ScrollTopButton'
 import { SuggestionCard } from './SuggestionCard'
 import { loadLists, type Lists } from './lists'
 
@@ -18,6 +19,7 @@ export function Home() {
       <LookingForward />
       <Reminders />
       {loadError ? <p className="error">Couldn't load the lists: {loadError}</p> : <ListArea lists={lists} onChange={reload} />}
+      <ScrollTopButton />
     </main>
   )
 }

@@ -61,6 +61,25 @@ export function sectionId(key: ListKey): string {
   return `list-${key}`
 }
 
+export type Todo = ListItem
+
+/** The id of the to-do section, so a button can jump to it. */
+export const todoSectionId = 'todo'
+
+/** Loads the to-do list, oldest first. */
+export async function loadTodos(): Promise<Todo[]> {
+  return callApi<Todo[]>('/api/todos')
+}
+
+export async function addTodo(title: string, key: string): Promise<void> {
+  await callApi('/api/todos', key, { method: 'POST', body: JSON.stringify({ title }) })
+}
+
+/** Checks a to-do off, which deletes it. */
+export async function removeTodo(id: number, key: string): Promise<void> {
+  await callApi(`/api/todos/${id}`, key, { method: 'DELETE' })
+}
+
 /** Calls the Worker and returns its JSON, or throws its error message. */
 async function callApi<T = unknown>(path: string, key?: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }

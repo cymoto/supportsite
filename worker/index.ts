@@ -5,6 +5,9 @@
 //   GET    /api/key-check    is the editing key right?    (needs key)
 //   POST   /api/items        add { list, title }          (needs key)
 //   DELETE /api/items/:id    remove one item              (needs key)
+//   GET    /api/todos        the to-do list, oldest first (open)
+//   POST   /api/todos        add { title }                (needs key)
+//   DELETE /api/todos/:id    check one off (deletes it)   (needs key)
 //
 // The editing key is the Worker secret WRITE_KEY. The page sends it as "Authorization: Bearer <key>".
 
@@ -34,6 +37,7 @@ export default {
 
 async function route(request: Request, path: string, env: Env): Promise<Response> {
   if (request.method === 'GET' && path === '/api/lists') return getLists(env)
+  if (request.method === 'GET' && path === '/api/todos') return getTodos(env)
 
   const denied = checkKey(request, env)
   if (denied) return denied
@@ -43,6 +47,10 @@ async function route(request: Request, path: string, env: Env): Promise<Response
 
   const removeMatch = path.match(/^\/api\/items\/(\d+)$/)
   if (request.method === 'DELETE' && removeMatch) return removeItem(Number(removeMatch[1]), env)
+
+  if (request.method === 'POST' && path === '/api/todos') return addTodo(request, env)
+  const todoMatch = path.match(/^\/api\/todos\/(\d+)$/)
+  if (request.method === 'DELETE' && todoMatch) return removeTodo(Number(todoMatch[1]), env)
 
   return json({ error: 'Not found' }, 404)
 }
@@ -70,6 +78,26 @@ async function addItem(request: Request, env: Env): Promise<Response> {
 
 async function removeItem(id: number, env: Env): Promise<Response> {
   const { meta } = await env.DB.prepare('DELETE FROM items WHERE id = ?').bind(id).run()
+  if (meta.changes === 0) return json({ error: 'Not found' }, 404)
+  return json({ ok: true })
+}
+
+async function getTodos(env: Env): Promise<Response> {
+  const { results } = await env.DB.prepare('SELECT id, title FROM todos ORDER BY id').all<{ id: number; title: string }>()
+  return json(results)
+}
+
+async function addTodo(request: Request, env: Env): Promise<Response> {
+  const body = await request.json<{ title?: string }>().catch(() => ({}) as Record<string, undefined>)
+  const title = body.title?.trim() ?? ''
+  if (!title || title.length > MAX_TITLE_LENGTH) return json({ error: 'A to-do must be 1 to 200 characters' }, 400)
+
+  const added = await env.DB.prepare('INSERT INTO todos (title) VALUES (?) RETURNING id').bind(title).first<{ id: number }>()
+  return json({ id: added?.id, title }, 201)
+}
+
+async function removeTodo(id: number, env: Env): Promise<Response> {
+  const { meta } = await env.DB.prepare('DELETE FROM todos WHERE id = ?').bind(id).run()
   if (meta.changes === 0) return json({ error: 'Not found' }, 404)
   return json({ ok: true })
 }
