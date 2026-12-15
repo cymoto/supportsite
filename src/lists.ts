@@ -6,7 +6,7 @@ export type ListItem = {
   title: string
 }
 
-export type ListKey = 'anime' | 'movies' | 'manga' | 'books'
+export type ListKey = 'anime' | 'tv' | 'movies' | 'manga' | 'books'
 
 export type Lists = Record<ListKey, ListItem[]>
 
@@ -20,6 +20,7 @@ export type ListSection = {
 /** The sections, in page order. */
 export const listSections: ListSection[] = [
   { key: 'anime', label: 'Anime', activity: 'Watch an anime' },
+  { key: 'tv', label: 'TV', activity: 'Watch a TV show' },
   { key: 'movies', label: 'Movies', activity: 'Watch a movie' },
   { key: 'manga', label: 'Manga', activity: 'Read a manga' },
   { key: 'books', label: 'Books' },

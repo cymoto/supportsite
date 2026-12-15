@@ -36,7 +36,7 @@ import { hasSession, tryKey, type TryResult } from './guard'
 
 type Env = GoogleEnv
 
-const LISTS = ['anime', 'movies', 'manga', 'books'] as const
+const LISTS = ['anime', 'tv', 'movies', 'manga', 'books'] as const
 type ListName = (typeof LISTS)[number]
 
 type Item = { id: number; list: ListName; title: string }

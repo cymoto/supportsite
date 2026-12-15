@@ -10,7 +10,7 @@ function pickRandom<T>(things: T[]): T {
   return things[Math.floor(Math.random() * things.length)]
 }
 
-/** Picks a random activity (anime, movie or manga) and a random title from its list. */
+/** Picks a random activity (anime, TV show, movie or manga) and a random title from its list. */
 export function pickSuggestion(lists: Lists): Suggestion | null {
   const options = listSections.flatMap((section) =>
     section.activity
