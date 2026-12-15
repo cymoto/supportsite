@@ -31,10 +31,10 @@ function paintBench(grid: PixelGrid) {
 }
 
 function paintCatBody(grid: PixelGrid) {
-  grid.ellipse(17, 17, 9, 2.6, 'k') // body, lying on the bench
-  grid.ellipse(30, 15, 5, 4.6, 'k') // head
-  grid.points([[27, 9], [27, 10], [28, 10]], 'k') // left ear
-  grid.points([[33, 9], [33, 10], [32, 10]], 'k') // right ear
+  grid.ellipse(17, 17, 9, 2.6, 'k') // body, lying on its back on the bench
+  grid.ellipse(30, 15, 5, 4.2, 'k') // head, seen from the side with the face pointing up
+  grid.points([[26, 10], [27, 10], [26, 11], [27, 11], [28, 11]], 'k') // muzzle, pointing up at the weight
+  grid.points([[37, 10], [36, 11], [37, 11], [35, 12], [36, 12], [37, 12], [35, 13], [36, 13]], 'k') // ear, pointing back
   grid.points([[7, 16], [6, 16], [5, 17], [5, 18], [5, 19], [5, 20], [5, 21], [6, 22], [7, 22]], 'k') // tail
 }
 
@@ -50,11 +50,11 @@ function paintPlate(grid: PixelGrid, plateY: number) {
   grid.set(PLATE_X, plateY, 'h')
 }
 
-/** Happy closed eyes, blush and a little mouth. Squints harder at the top of the lift. */
+/** A happy closed eye, a pink nose, an inner ear and blush. Sweats a little at the top of the lift. */
 function paintFace(grid: PixelGrid, up: boolean) {
-  grid.points([[27, 14], [28, 13], [29, 14]], 'o')
-  grid.points([[31, 14], [32, 13], [33, 14]], 'o')
-  grid.points([[27, 16], [28, 16], [32, 16], [33, 16]], 'p')
-  grid.points(up ? [[29, 16], [30, 17], [31, 16]] : [[30, 17]], 'o')
-  if (up) grid.points([[36, 10], [36, 11], [35, 11]], 'd') // sweat drop
+  grid.points([[30, 15], [31, 14], [32, 14], [33, 15]], 'o') // closed eye, curved like a smile
+  grid.set(26, 10, 'p') // nose
+  grid.set(36, 12, 'p') // inner ear
+  grid.points([[30, 17], [31, 17]], 'p') // blush
+  if (up) grid.points([[33, 8], [33, 9], [32, 9]], 'd') // sweat drop
 }
