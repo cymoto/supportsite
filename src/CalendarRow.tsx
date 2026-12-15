@@ -118,9 +118,9 @@ export function EventCards({ events, emptyText = 'Nothing on your calendar today
   )
 }
 
-const clock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' })
+const clock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
-/** "All day", or "9:00 AM – 10:30 AM" in Los Angeles time. */
+/** "All day", or "09:00 – 10:30" in Los Angeles time, 24-hour clock. */
 function eventTime(event: CalendarEvent): string {
   if (event.allDay) return 'All day'
   return `${clock.format(new Date(event.start))} – ${clock.format(new Date(event.end))}`
