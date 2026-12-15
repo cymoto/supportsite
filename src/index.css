@@ -403,9 +403,9 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 .event-place { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .calendar-problem { margin: 6px 0 0; font-size: 14px; }
 
-/* ---------- Daily to-do cards (click once for a red X, twice to check off) ---------- */
+/* ---------- To-do cards (click once for a red X, twice to check off) ---------- */
 
-.daily-card {
+.todo-card {
   position: relative;
   width: 200px;
   height: 100%;
@@ -416,10 +416,10 @@ h2 { font-size: 22px; margin-bottom: 16px; }
   cursor: pointer;
 }
 
-.daily-card:hover, .daily-card:focus-visible { border-color: var(--teal); outline: none; }
+.todo-card:hover, .todo-card:focus-visible { border-color: var(--teal); outline: none; }
 
-.daily-card.marked::before,
-.daily-card.marked::after {
+.todo-card.marked::before,
+.todo-card.marked::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -430,6 +430,26 @@ h2 { font-size: 22px; margin-bottom: 16px; }
   border-radius: 2px;
 }
 
-.daily-card.marked::before { transform: rotate(20deg); }
-.daily-card.marked::after { transform: rotate(-20deg); }
-.daily-card.marked { border-color: #e5484d; }
+.todo-card.marked::before { transform: rotate(20deg); }
+.todo-card.marked::after { transform: rotate(-20deg); }
+.todo-card.marked { border-color: #e5484d; }
+
+.todo-card-slot { position: relative; flex: 0 0 200px; }
+.todo-card-slot .todo-card { width: 100%; }
+
+.undo-mark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  padding: 2px 8px;
+  border: 1px solid var(--teal);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--teal);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.undo-mark:hover, .undo-mark:focus-visible { background: var(--teal); color: var(--bg); outline: none; }

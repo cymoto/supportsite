@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { QuickAddForm } from './QuickAddForm'
+import { announceTodoChange, onTodoChange } from './todoChanges'
 import { addTodo, loadTodos, removeTodo, todoSectionId, type Todo } from './lists'
 
 /** The to-do list at the very bottom. Ticking a box removes that to-do. */
@@ -17,12 +18,19 @@ export function TodoSection({ writeKey }: { writeKey: string }) {
   }, [])
 
   useEffect(reload, [reload])
+  useEffect(() => onTodoChange('todo', reload), [reload])
+
+  /** Loads again, and tells the card rows at the top that the to-do list changed. */
+  const changed = useCallback(() => {
+    reload()
+    announceTodoChange('todo')
+  }, [reload])
 
   return (
     <section className="list-section" id={todoSectionId}>
       <h2>To do</h2>
       {writeKey && (
-        <QuickAddForm placeholder="Add a to-do" onAdd={(title) => addTodo(title, writeKey).then(reload)} />
+        <QuickAddForm placeholder="Add a to-do" onAdd={(title) => addTodo(title, writeKey).then(changed)} />
       )}
       {loadError && <p className="error">Couldn't load the to-do list: {loadError}</p>}
       {!todos && !loadError && <p className="soft">Loading...</p>}
@@ -30,7 +38,7 @@ export function TodoSection({ writeKey }: { writeKey: string }) {
       {todos && todos.length > 0 && (
         <ul className="list">
           {todos.map((todo) => (
-            <TodoRow key={todo.id} todo={todo} writeKey={writeKey} onDone={reload} />
+            <TodoRow key={todo.id} todo={todo} writeKey={writeKey} onDone={changed} />
           ))}
         </ul>
       )}

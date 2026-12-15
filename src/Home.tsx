@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CalendarRow } from './CalendarRow'
-import { DailyCardRow } from './DailyCardRow'
+import { TodoCardRows } from './TodoCardRows'
 import { Headline } from './Headline'
 import { WorkoutCat } from './WorkoutCat'
 import { ListArea, ListButtons } from './ListSections'
@@ -19,7 +19,7 @@ export function Home() {
       <Headline />
       <SuggestionCard lists={lists} />
       <CalendarRow />
-      <DailyCardRow />
+      <TodoCardRows />
       <ListButtons />
       <WorkoutCat />
       <LookingForward />

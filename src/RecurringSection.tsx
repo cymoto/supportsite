@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { announceDailyChange, onDailyChange } from './dailyChanges'
+import { announceTodoChange, onTodoChange } from './todoChanges'
 import { QuickAddForm } from './QuickAddForm'
 import {
   addRecurring,
@@ -34,12 +34,12 @@ export function RecurringSection({ period, writeKey }: { period: Period; writeKe
 
   useEffect(reload, [reload])
   useReloadWhenShownAgain(reload)
-  useEffect(() => (period === 'daily' ? onDailyChange(reload) : undefined), [period, reload])
+  useEffect(() => onTodoChange(period, reload), [period, reload])
 
-  /** Loads again, and tells the card row at the top when the daily list changed. */
+  /** Loads again, and tells the card rows at the top that this list changed. */
   const changed = useCallback(() => {
     reload()
-    if (period === 'daily') announceDailyChange()
+    announceTodoChange(period)
   }, [period, reload])
 
   return (
