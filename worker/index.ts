@@ -20,6 +20,7 @@
 //   PUT    /api/headline     save { body }                (needs key)
 //   GET    /api/google/status    { configured, connected } (needs session)
 //   GET    /api/google/today     today's calendar events   (needs session)
+//   GET    /api/google/tomorrow  tomorrow's calendar events (needs session)
 //   POST   /api/google/start     -> { url } for Google sign-in (needs key)
 //   GET    /api/google/callback  Google sends the browser back here (checked by one-time state)
 //   POST   /api/google/disconnect  forget and revoke       (needs key)
@@ -29,7 +30,7 @@
 // (Worker secret KEYPAD_CODE) gives. Writing also needs the editing key (Worker secret WRITE_KEY),
 // sent as "Authorization: Bearer <key>". Wrong codes and keys lock the sender's address out for a while.
 
-import { addEvent, canAddEvents, disconnect, finishSignIn, isConfigured, isConnected, startSignIn, todaysEvents, type GoogleEnv, type NewEvent } from './google'
+import { addEvent, canAddEvents, disconnect, finishSignIn, isConfigured, isConnected, startSignIn, todaysEvents, tomorrowsEvents, type GoogleEnv, type NewEvent } from './google'
 import { hasSession, startSession, tryKey, type TryResult } from './guard'
 
 type Env = GoogleEnv
@@ -70,7 +71,8 @@ async function route(request: Request, path: string, env: Env): Promise<Response
   if (request.method === 'GET' && path === '/api/notes') return getNotes(env)
   if (request.method === 'GET' && path === '/api/headline') return getHeadline(env)
   if (request.method === 'GET' && path === '/api/google/status') return googleStatus(env)
-  if (request.method === 'GET' && path === '/api/google/today') return googleToday(env)
+  if (request.method === 'GET' && path === '/api/google/today') return googleDay(env, todaysEvents)
+  if (request.method === 'GET' && path === '/api/google/tomorrow') return googleDay(env, tomorrowsEvents)
 
   const denied = await checkKey(request, env)
   if (denied) return denied
@@ -322,9 +324,9 @@ function clockTime(value: string): string | null {
   return match ? `${match[1].padStart(2, '0')}:${match[2]}` : null
 }
 
-async function googleToday(env: Env): Promise<Response> {
+async function googleDay(env: Env, eventsFor: typeof todaysEvents): Promise<Response> {
   if (!isConfigured(env)) return json({ connected: false, events: [] })
-  const events = await todaysEvents(env)
+  const events = await eventsFor(env)
   if (events === 'disconnected') return json({ connected: false, events: [] })
   return json({ connected: true, events })
 }

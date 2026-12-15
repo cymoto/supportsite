@@ -172,6 +172,14 @@ export async function loadTodaysEvents(): Promise<{ connected: boolean; events: 
   return callApi('/api/google/today')
 }
 
+/** Tomorrow's events (Los Angeles day), or connected: false if Google dropped the connection. */
+export async function loadTomorrowsEvents(): Promise<{ connected: boolean; events: CalendarEvent[] }> {
+  return callApi('/api/google/tomorrow')
+}
+
+/** Where the Tomorrow button jumps to. */
+export const tomorrowSectionId = 'tomorrow'
+
 /** Asks the server for Google's sign-in address. */
 export async function startCalendarSignIn(key: string): Promise<string> {
   const data = await callApi<{ url: string }>('/api/google/start', key, { method: 'POST' })

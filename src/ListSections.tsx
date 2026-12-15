@@ -5,7 +5,8 @@ import { EditKeyBar } from './EditKeyBar'
 import { NotesSection } from './NotesSection'
 import { RecurringSection } from './RecurringSection'
 import { TodoSection } from './TodoSection'
-import { listSections, matching, notesSectionId, removeItem, recurringSectionId, sectionId, shoppingSectionId, todoSectionId, type ListItem, type ListSection, type Lists } from './lists'
+import { TomorrowSection } from './TomorrowSection'
+import { listSections, matching, notesSectionId, removeItem, recurringSectionId, sectionId, shoppingSectionId, todoSectionId, tomorrowSectionId, type ListItem, type ListSection, type Lists } from './lists'
 import { savedWriteKey } from './writeKey'
 
 /** The to-do sections and notes, in page order, for the second row of buttons. */
@@ -14,22 +15,29 @@ const todoButtons = [
   { id: recurringSectionId('daily'), label: 'Daily to do' },
   { id: recurringSectionId('weekly'), label: 'Weekly to do' },
   { id: shoppingSectionId, label: 'Shopping list' },
+  { id: tomorrowSectionId, label: 'Tomorrow' },
   { id: notesSectionId, label: 'Notes' },
 ]
 
-/** One button per list that jumps down to it: the watch/read lists, then a row for the to-dos. */
+/** One button per watch/read list (Anime, Movies, Manga, Books) that jumps down to it. Sits under Something to do. */
+export function WatchListButtons() {
+  return (
+    <nav aria-label="Watch and read lists" className="list-buttons">
+      {listSections.map((section) => (
+        <a key={section.key} className="card button-card" href={`#${sectionId(section.key)}`}>
+          {section.label}
+        </a>
+      ))}
+    </nav>
+  )
+}
+
+/** Navigation: a button for each to-do section, tomorrow's calendar and notes, plus Add to calendar. */
 export function ListButtons() {
   const [addingEvent, setAddingEvent] = useState(false)
   return (
-    <nav aria-label="Lists" className="navigation">
+    <nav aria-label="Navigation" className="navigation">
       <p className="eyebrow">Navigation</p>
-      <div className="list-buttons">
-        {listSections.map((section) => (
-          <a key={section.key} className="card button-card" href={`#${sectionId(section.key)}`}>
-            {section.label}
-          </a>
-        ))}
-      </div>
       <div className="list-buttons">
         {todoButtons.map((button) => (
           <a key={button.id} className="card button-card" href={`#${button.id}`}>
@@ -77,6 +85,7 @@ export function ListArea({ lists, onChange }: { lists: Lists | null; onChange: (
       <RecurringSection period="daily" writeKey={writeKey} />
       <RecurringSection period="weekly" writeKey={writeKey} />
       <TodoSection writeKey={writeKey} list="shopping" />
+      <TomorrowSection />
       <NotesSection writeKey={writeKey} />
     </div>
   )

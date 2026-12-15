@@ -114,11 +114,21 @@ function backToPage(result: 'connected' | 'error', cookie: string): Response {
 // ---------- Today's events ----------
 
 /** Today's events (Los Angeles day) from the primary calendar: all-day first, then by start time. */
-export async function todaysEvents(env: GoogleEnv): Promise<CalendarEvent[] | 'disconnected'> {
+export function todaysEvents(env: GoogleEnv): Promise<CalendarEvent[] | 'disconnected'> {
+  return eventsOnDay(env, 0)
+}
+
+/** Tomorrow's events (Los Angeles day), sorted the same way. */
+export function tomorrowsEvents(env: GoogleEnv): Promise<CalendarEvent[] | 'disconnected'> {
+  return eventsOnDay(env, 1)
+}
+
+/** Events on the Los Angeles day that is daysAhead days from today. */
+async function eventsOnDay(env: GoogleEnv, daysAhead: number): Promise<CalendarEvent[] | 'disconnected'> {
   const accessToken = await freshAccessToken(env)
   if (!accessToken) return 'disconnected'
 
-  const { start, end } = todayBoundsInLosAngeles()
+  const { start, end } = dayBoundsInLosAngeles(daysAhead)
   const params = new URLSearchParams({
     timeMin: start,
     timeMax: end,
@@ -208,13 +218,19 @@ function allDayFirstThenByStart(a: CalendarEvent, b: CalendarEvent): number {
   return new Date(a.start).getTime() - new Date(b.start).getTime()
 }
 
-/** Midnight to midnight today in Los Angeles, as RFC 3339 times with LA's offset. */
-function todayBoundsInLosAngeles(): { start: string; end: string } {
+/** Midnight to midnight on a Los Angeles day (today plus daysAhead), as RFC 3339 times with LA's offset. */
+function dayBoundsInLosAngeles(daysAhead: number): { start: string; end: string } {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date())
-  const tomorrowDate = new Date(`${today}T12:00:00Z`)
-  tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1)
-  const tomorrow = tomorrowDate.toISOString().slice(0, 10)
-  return { start: `${today}T00:00:00${offsetOn(today)}`, end: `${tomorrow}T00:00:00${offsetOn(tomorrow)}` }
+  const day = addDays(today, daysAhead)
+  const nextDay = addDays(today, daysAhead + 1)
+  return { start: `${day}T00:00:00${offsetOn(day)}`, end: `${nextDay}T00:00:00${offsetOn(nextDay)}` }
+}
+
+/** A YYYY-MM-DD date moved by some whole days. */
+function addDays(date: string, days: number): string {
+  const moved = new Date(`${date}T12:00:00Z`)
+  moved.setUTCDate(moved.getUTCDate() + days)
+  return moved.toISOString().slice(0, 10)
 }
 
 /** Los Angeles' UTC offset on a date, like -08:00 (or -07:00 in summer). */

@@ -96,8 +96,9 @@ export function CalendarRow() {
   )
 }
 
-function EventCards({ events }: { events: CalendarEvent[] }) {
-  if (events.length === 0) return <p className="soft">Nothing on your calendar today.</p>
+/** A sideways-scrolling row of event cards, or a line saying the day is clear. */
+export function EventCards({ events, emptyText = 'Nothing on your calendar today.' }: { events: CalendarEvent[]; emptyText?: string }) {
+  if (events.length === 0) return <p className="soft">{emptyText}</p>
   return (
     <ul className="event-row">
       {events.map((event, index) => (
