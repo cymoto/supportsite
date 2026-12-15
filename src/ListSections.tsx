@@ -1,17 +1,15 @@
 import { useState } from 'react'
-import { AddEventDialog } from './AddEventDialog'
 import { AddItemForm } from './AddItemForm'
 import { EditKeyBar } from './EditKeyBar'
 import { NotesSection } from './NotesSection'
 import { RecurringSection } from './RecurringSection'
 import { TodoSection } from './TodoSection'
 import { TomorrowSection } from './TomorrowSection'
-import { listSections, matching, notesSectionId, removeItem, recurringSectionId, sectionId, shoppingSectionId, todoSectionId, type ListItem, type ListSection, type Lists } from './lists'
+import { listSections, matching, notesSectionId, removeItem, recurringSectionId, sectionId, shoppingSectionId, type ListItem, type ListSection, type Lists } from './lists'
 import { savedWriteKey } from './writeKey'
 
-/** The to-do sections and notes, in page order, for the second row of buttons. */
+/** The sections with no other way to reach them from the top, in page order. To do and the calendar have their own links. */
 const todoButtons = [
-  { id: todoSectionId, label: 'To do' },
   { id: recurringSectionId('daily'), label: 'Daily to do' },
   { id: recurringSectionId('weekly'), label: 'Weekly to do' },
   { id: shoppingSectionId, label: 'Shopping list' },
@@ -31,9 +29,8 @@ export function WatchListButtons() {
   )
 }
 
-/** Navigation: a button for each to-do section and notes, plus Add to calendar. */
+/** Navigation: a button for Daily, Weekly, Shopping and Notes. */
 export function ListButtons() {
-  const [addingEvent, setAddingEvent] = useState(false)
   return (
     <nav aria-label="Navigation" className="navigation">
       <p className="eyebrow">Navigation</p>
@@ -43,11 +40,7 @@ export function ListButtons() {
             {button.label}
           </a>
         ))}
-        <button className="card button-card" onClick={() => setAddingEvent(true)}>
-          Add to calendar
-        </button>
       </div>
-      <AddEventDialog open={addingEvent} onClose={() => setAddingEvent(false)} />
     </nav>
   )
 }
