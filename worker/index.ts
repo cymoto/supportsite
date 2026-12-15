@@ -10,6 +10,10 @@
 //   GET    /api/todos        the to-do list, oldest first (needs session)
 //   POST   /api/todos        add { title }                (needs key)
 //   DELETE /api/todos/:id    check one off (deletes it)   (needs key)
+//   GET    /api/recurring    recurring to-dos + checked   (needs session)
+//   POST   /api/recurring    add { title }                (needs key)
+//   PUT    /api/recurring/:id  { checked } for today      (needs key)
+//   DELETE /api/recurring/:id  remove from the list       (needs key)
 //
 // Every route but /api/session and /api/unlock needs the session cookie that the right keypad code
 // (Worker secret KEYPAD_CODE) gives. Writing also needs the editing key (Worker secret WRITE_KEY),
@@ -46,6 +50,7 @@ async function route(request: Request, path: string, env: Env): Promise<Response
 
   if (request.method === 'GET' && path === '/api/lists') return getLists(env)
   if (request.method === 'GET' && path === '/api/todos') return getTodos(env)
+  if (request.method === 'GET' && path === '/api/recurring') return getRecurring(env)
 
   const denied = await checkKey(request, env)
   if (denied) return denied
@@ -59,6 +64,11 @@ async function route(request: Request, path: string, env: Env): Promise<Response
   if (request.method === 'POST' && path === '/api/todos') return addTodo(request, env)
   const todoMatch = path.match(/^\/api\/todos\/(\d+)$/)
   if (request.method === 'DELETE' && todoMatch) return removeTodo(Number(todoMatch[1]), env)
+
+  if (request.method === 'POST' && path === '/api/recurring') return addRecurring(request, env)
+  const recurringMatch = path.match(/^\/api\/recurring\/(\d+)$/)
+  if (request.method === 'PUT' && recurringMatch) return checkRecurring(Number(recurringMatch[1]), request, env)
+  if (request.method === 'DELETE' && recurringMatch) return removeRecurring(Number(recurringMatch[1]), env)
 
   return json({ error: 'Not found' }, 404)
 }
@@ -106,6 +116,45 @@ async function addTodo(request: Request, env: Env): Promise<Response> {
 
 async function removeTodo(id: number, env: Env): Promise<Response> {
   const { meta } = await env.DB.prepare('DELETE FROM todos WHERE id = ?').bind(id).run()
+  if (meta.changes === 0) return json({ error: 'Not found' }, 404)
+  return json({ ok: true })
+}
+
+/** Today's date in Los Angeles, like 2026-12-15. Recurring to-dos uncheck when it changes. */
+function todayInLosAngeles(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date())
+}
+
+async function getRecurring(env: Env): Promise<Response> {
+  const { results } = await env.DB.prepare('SELECT id, title, checked_on FROM recurring ORDER BY id').all<{
+    id: number
+    title: string
+    checked_on: string | null
+  }>()
+  const today = todayInLosAngeles()
+  return json(results.map(({ id, title, checked_on }) => ({ id, title, checked: checked_on === today })))
+}
+
+async function addRecurring(request: Request, env: Env): Promise<Response> {
+  const body = await request.json<{ title?: string }>().catch(() => ({}) as Record<string, undefined>)
+  const title = body.title?.trim() ?? ''
+  if (!title || title.length > MAX_TITLE_LENGTH) return json({ error: 'A to-do must be 1 to 200 characters' }, 400)
+
+  const added = await env.DB.prepare('INSERT INTO recurring (title) VALUES (?) RETURNING id').bind(title).first<{ id: number }>()
+  return json({ id: added?.id, title, checked: false }, 201)
+}
+
+/** Checks a recurring to-do for today, or unchecks it. */
+async function checkRecurring(id: number, request: Request, env: Env): Promise<Response> {
+  const body = await request.json<{ checked?: unknown }>().catch(() => ({}) as Record<string, undefined>)
+  const checkedOn = body.checked === true ? todayInLosAngeles() : null
+  const { meta } = await env.DB.prepare('UPDATE recurring SET checked_on = ? WHERE id = ?').bind(checkedOn, id).run()
+  if (meta.changes === 0) return json({ error: 'Not found' }, 404)
+  return json({ ok: true })
+}
+
+async function removeRecurring(id: number, env: Env): Promise<Response> {
+  const { meta } = await env.DB.prepare('DELETE FROM recurring WHERE id = ?').bind(id).run()
   if (meta.changes === 0) return json({ error: 'Not found' }, 404)
   return json({ ok: true })
 }

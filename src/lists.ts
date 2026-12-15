@@ -80,6 +80,30 @@ export async function removeTodo(id: number, key: string): Promise<void> {
   await callApi(`/api/todos/${id}`, key, { method: 'DELETE' })
 }
 
+export type RecurringTodo = ListItem & { checked: boolean }
+
+/** The id of the recurring to-do section, so a button can jump to it. */
+export const recurringSectionId = 'recurring'
+
+/** Loads the recurring to-dos. `checked` is true only if it was checked today (Los Angeles time). */
+export async function loadRecurring(): Promise<RecurringTodo[]> {
+  return callApi<RecurringTodo[]>('/api/recurring')
+}
+
+export async function addRecurring(title: string, key: string): Promise<void> {
+  await callApi('/api/recurring', key, { method: 'POST', body: JSON.stringify({ title }) })
+}
+
+/** Checks or unchecks a recurring to-do for today. */
+export async function setRecurringChecked(id: number, checked: boolean, key: string): Promise<void> {
+  await callApi(`/api/recurring/${id}`, key, { method: 'PUT', body: JSON.stringify({ checked }) })
+}
+
+/** Takes a to-do off the recurring list for good. */
+export async function removeRecurring(id: number, key: string): Promise<void> {
+  await callApi(`/api/recurring/${id}`, key, { method: 'DELETE' })
+}
+
 /** Calls the Worker and returns its JSON, or throws its error message. */
 async function callApi<T = unknown>(path: string, key?: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
