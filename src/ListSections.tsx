@@ -56,6 +56,7 @@ export function ListArea({ lists, onChange }: { lists: Lists | null; onChange: (
       <TodoSection writeKey={writeKey} list="shopping" />
       <NotesSection writeKey={writeKey} />
       <TomorrowSection />
+      <h2 className="lists-heading">Lists</h2>
       <input
         className="text-box search-box"
         type="search"

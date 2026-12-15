@@ -567,3 +567,7 @@ body { -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
   .event-actions .small-button { flex: 1; }
   .scroll-top { right: 14px; bottom: 14px; }
 }
+
+/* "Lists" header above the search box: same top spacing and rule as a section. */
+.lists-heading { margin-top: 56px; padding-top: 24px; border-top: 2px solid var(--card); }
+@media (max-width: 600px) { .lists-heading { margin-top: 40px; } }

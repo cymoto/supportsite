@@ -40,9 +40,6 @@ export function TomorrowSection() {
       {view.kind === 'disconnected' && <p className="soft">Connect Google Calendar at the top of the page to see tomorrow here.</p>}
       {view.kind === 'error' && <p className="error">Couldn't load tomorrow's calendar: {view.message}</p>}
       {view.kind === 'events' && <EventCards events={view.events} emptyText="Nothing on your calendar tomorrow." />}
-      <a className="back-to-top" href="#top">
-        Back to top
-      </a>
     </section>
   )
 }
