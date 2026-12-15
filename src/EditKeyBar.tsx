@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { isKeyRight } from './lists'
+import { checkWriteKey } from './lists'
 import { forgetWriteKey, saveWriteKey } from './writeKey'
 
 type Props = {
@@ -36,12 +36,10 @@ function KeyForm({ onAccepted }: { onAccepted: (key: string) => void }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (await isKeyRight(typed)) {
-      saveWriteKey(typed)
-      onAccepted(typed)
-    } else {
-      setProblem("That key didn't work.")
-    }
+    const refusal = await checkWriteKey(typed)
+    if (refusal) return setProblem(refusal)
+    saveWriteKey(typed)
+    onAccepted(typed)
   }
 
   return (

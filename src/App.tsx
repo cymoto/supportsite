@@ -1,16 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Home } from './Home'
 import { Keypad } from './Keypad'
-import { rememberUnlock, wasUnlocked } from './unlock'
+import { isUnlocked } from './unlock'
 
-/** Shows the keypad until the code is typed, then the page. */
+type Gate = 'checking' | 'locked' | 'unlocked'
+
+/** Asks the server whether this browser is unlocked, then shows the keypad or the page. */
 export function App() {
-  const [unlocked, setUnlocked] = useState(wasUnlocked)
+  const [gate, setGate] = useState<Gate>('checking')
 
-  function unlock() {
-    rememberUnlock()
-    setUnlocked(true)
-  }
+  useEffect(() => {
+    isUnlocked()
+      .then((unlocked) => setGate(unlocked ? 'unlocked' : 'locked'))
+      .catch(() => setGate('locked'))
+  }, [])
 
-  return unlocked ? <Home /> : <Keypad onUnlock={unlock} />
+  if (gate === 'checking') return null
+  if (gate === 'locked') return <Keypad onUnlock={() => setGate('unlocked')} />
+  return <Home />
 }

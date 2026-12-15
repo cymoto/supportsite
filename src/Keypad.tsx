@@ -1,24 +1,33 @@
 import { useEffect, useState } from 'react'
-import { UNLOCK_CODE } from './unlock'
+import { CODE_LENGTH, tryCode } from './unlock'
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back']
 
-/** The locked screen: the cat and a number pad. Calls onUnlock as soon as the code is typed. */
+/** The locked screen: the cat and a number pad. Checks the code with the server once every digit is typed. */
 export function Keypad({ onUnlock }: { onUnlock: () => void }) {
   const [entered, setEntered] = useState('')
   const [misses, setMisses] = useState(0)
+  const [message, setMessage] = useState('')
+  const [checking, setChecking] = useState(false)
+
+  async function check(code: string) {
+    setChecking(true)
+    const answer = await tryCode(code).catch(() => ({ outcome: 'blocked' as const, message: "Couldn't reach the site. Try again." }))
+    setChecking(false)
+    if (answer.outcome === 'unlocked') return onUnlock()
+    setMisses(misses + 1)
+    setMessage(answer.message)
+    setEntered('')
+  }
 
   function pressDigit(digit: string) {
     const next = entered + digit
-    if (next === UNLOCK_CODE) return onUnlock()
-    if (next.length >= UNLOCK_CODE.length) {
-      setMisses(misses + 1)
-      return setEntered('')
-    }
     setEntered(next)
+    if (next.length === CODE_LENGTH) check(next)
   }
 
   function pressKey(key: string) {
+    if (checking) return
     if (key === 'clear') setEntered('')
     else if (key === 'back') setEntered(entered.slice(0, -1))
     else pressDigit(key)
@@ -30,6 +39,9 @@ export function Keypad({ onUnlock }: { onUnlock: () => void }) {
     <main className="lock">
       <img className="hero-cat" src="/moto-cat.svg" alt="Black cat sitting on a motorcycle" width={600} height={300} />
       <CodeDots key={misses} count={entered.length} shake={misses > 0} />
+      <p className="lock-message" aria-live="polite">
+        {message}
+      </p>
       <div className="keypad">
         {KEYS.map((key) => (
           <button key={key} className={`key key-${key}`} onClick={() => pressKey(key)} aria-label={keyLabel(key)}>
@@ -44,8 +56,8 @@ export function Keypad({ onUnlock }: { onUnlock: () => void }) {
 /** One dot per digit of the code, filled for each digit typed so far. Shakes after a wrong code. */
 function CodeDots({ count, shake }: { count: number; shake: boolean }) {
   return (
-    <div className={shake ? 'dots shake' : 'dots'} aria-live="polite">
-      {Array.from(UNLOCK_CODE, (_, index) => (
+    <div className={shake ? 'dots shake' : 'dots'}>
+      {Array.from({ length: CODE_LENGTH }, (_, index) => (
         <span key={index} className={index < count ? 'dot filled' : 'dot'} />
       ))}
     </div>

@@ -10,5 +10,6 @@ export const reminders: Reminder[] = [
   { text: 'Go for a ride' },
   { text: 'Cook a nice meal' },
   { text: 'Go for a swim' },
+  { text: 'Work on music' },
   { text: 'Or work on one of your games!' },
 ]

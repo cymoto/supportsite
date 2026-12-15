@@ -40,13 +40,13 @@ export async function removeItem(id: number, key: string): Promise<void> {
   await callApi(`/api/items/${id}`, key, { method: 'DELETE' })
 }
 
-/** True if the database accepts this editing key. */
-export async function isKeyRight(key: string): Promise<boolean> {
+/** Checks an editing key with the database. Returns '' if it's right, or why it was refused. */
+export async function checkWriteKey(key: string): Promise<string> {
   try {
     await callApi('/api/key-check', key)
-    return true
-  } catch {
-    return false
+    return ''
+  } catch (error) {
+    return error instanceof Error ? error.message : "That key didn't work."
   }
 }
 
@@ -86,6 +86,8 @@ async function callApi<T = unknown>(path: string, key?: string, init: RequestIni
   if (key) headers.Authorization = `Bearer ${key}`
   const response = await fetch(path, { ...init, headers })
   const data = await response.json().catch(() => ({}))
+  // The session ran out: reload so the keypad shows again.
+  if (response.status === 401 && data.error === 'Locked') window.location.reload()
   if (!response.ok) throw new Error(data.error ?? `Request failed (${response.status})`)
   return data as T
 }

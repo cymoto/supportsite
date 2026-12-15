@@ -1,20 +1,23 @@
 // The Worker behind sup.cycat.dev.
 // Requests to /api/* come here; everything else is the built page in ./dist.
 //
-//   GET    /api/lists        every list, newest first     (open)
+//   GET    /api/session      is this browser unlocked?    (open)
+//   POST   /api/unlock       { code } -> session cookie    (open, locked out after wrong tries)
+//   GET    /api/lists        every list, newest first     (needs session)
 //   GET    /api/key-check    is the editing key right?    (needs key)
 //   POST   /api/items        add { list, title }          (needs key)
 //   DELETE /api/items/:id    remove one item              (needs key)
-//   GET    /api/todos        the to-do list, oldest first (open)
+//   GET    /api/todos        the to-do list, oldest first (needs session)
 //   POST   /api/todos        add { title }                (needs key)
 //   DELETE /api/todos/:id    check one off (deletes it)   (needs key)
 //
-// The editing key is the Worker secret WRITE_KEY. The page sends it as "Authorization: Bearer <key>".
+// Every route but /api/session and /api/unlock needs the session cookie that the right keypad code
+// (Worker secret KEYPAD_CODE) gives. Writing also needs the editing key (Worker secret WRITE_KEY),
+// sent as "Authorization: Bearer <key>". Wrong codes and keys lock the sender's address out for a while.
 
-type Env = {
-  DB: D1Database
-  WRITE_KEY?: string
-}
+import { hasSession, startSession, tryKey, type GuardEnv, type TryResult } from './guard'
+
+type Env = GuardEnv
 
 const LISTS = ['anime', 'movies', 'manga', 'books'] as const
 type ListName = (typeof LISTS)[number]
@@ -36,10 +39,15 @@ export default {
 } satisfies ExportedHandler<Env>
 
 async function route(request: Request, path: string, env: Env): Promise<Response> {
+  if (request.method === 'GET' && path === '/api/session') return json({ unlocked: await hasSession(env, request) })
+  if (request.method === 'POST' && path === '/api/unlock') return unlock(request, env)
+
+  if (!(await hasSession(env, request))) return json({ error: 'Locked' }, 401)
+
   if (request.method === 'GET' && path === '/api/lists') return getLists(env)
   if (request.method === 'GET' && path === '/api/todos') return getTodos(env)
 
-  const denied = checkKey(request, env)
+  const denied = await checkKey(request, env)
   if (denied) return denied
 
   if (request.method === 'GET' && path === '/api/key-check') return json({ ok: true })
@@ -102,27 +110,40 @@ async function removeTodo(id: number, env: Env): Promise<Response> {
   return json({ ok: true })
 }
 
-/** A 401 or 503 response when the request can't write, or null when it can. */
-function checkKey(request: Request, env: Env): Response | null {
-  if (!env.WRITE_KEY) return json({ error: 'The WRITE_KEY secret is not set on the Worker yet' }, 503)
-  const sent = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
-  if (!sameText(sent, env.WRITE_KEY)) return json({ error: 'Wrong editing key' }, 401)
-  return null
+/** Checks the keypad code and, if right, gives this browser a session cookie. */
+async function unlock(request: Request, env: Env): Promise<Response> {
+  if (!env.KEYPAD_CODE) return json({ error: 'The keypad code is not set up on the site yet' }, 503)
+  const body = await request.json<{ code?: unknown }>().catch(() => ({}) as Record<string, undefined>)
+  const typed = typeof body.code === 'string' ? body.code : ''
+
+  const result = await tryKey(env, request, 'unlock', typed, env.KEYPAD_CODE)
+  if (result.outcome !== 'right') return refusal(result, 'Wrong code')
+  return json({ unlocked: true }, 200, { 'Set-Cookie': await startSession(env) })
 }
 
-/** Compares two strings in constant time, so the key can't be guessed by timing. */
-function sameText(a: string, b: string): boolean {
-  const encoder = new TextEncoder()
-  const left = encoder.encode(a)
-  const right = encoder.encode(b)
-  if (left.length !== right.length) return false
-  return crypto.subtle.timingSafeEqual(left, right)
+/** A 401, 429 or 503 response when the request can't write, or null when it can. */
+async function checkKey(request: Request, env: Env): Promise<Response | null> {
+  if (!env.WRITE_KEY) return json({ error: 'The WRITE_KEY secret is not set on the Worker yet' }, 503)
+  const sent = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
+  const result = await tryKey(env, request, 'write', sent, env.WRITE_KEY)
+  return result.outcome === 'right' ? null : refusal(result, 'Wrong editing key')
+}
+
+/** The answer to a wrong or locked-out try. */
+function refusal(result: Exclude<TryResult, { outcome: 'right' }>, wrongMessage: string): Response {
+  if (result.outcome === 'wrong') return json({ error: wrongMessage, triesLeft: result.triesLeft }, 401)
+  const minutes = Math.ceil(result.retryAfterSeconds / 60)
+  return json(
+    { error: `Too many wrong tries. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`, retryAfterSeconds: result.retryAfterSeconds },
+    429,
+    { 'Retry-After': String(result.retryAfterSeconds) },
+  )
 }
 
 function isListName(value: unknown): value is ListName {
   return LISTS.includes(value as ListName)
 }
 
-function json(data: unknown, status = 200): Response {
-  return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
+function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } })
 }
