@@ -43,12 +43,14 @@ const MAX_TITLE_LENGTH = 200
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
+    let response: Response
     try {
-      return await route(request, url.pathname, env)
+      response = await route(request, url.pathname, env)
     } catch (error) {
       console.error(error)
-      return json({ error: 'Something went wrong' }, 500)
+      response = json({ error: 'Something went wrong' }, 500)
     }
+    return withSecurityHeaders(response)
   },
 } satisfies ExportedHandler<Env>
 
@@ -294,8 +296,9 @@ async function checkKey(request: Request, env: Env): Promise<Response | null> {
 function refusal(result: Exclude<TryResult, { outcome: 'right' }>, wrongMessage: string): Response {
   if (result.outcome === 'wrong') return json({ error: wrongMessage, triesLeft: result.triesLeft }, 401)
   const minutes = Math.ceil(result.retryAfterSeconds / 60)
+  const reason = result.siteWide ? 'Too many keypad tries on the site this hour.' : 'Too many wrong tries.'
   return json(
-    { error: `Too many wrong tries. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`, retryAfterSeconds: result.retryAfterSeconds },
+    { error: `${reason} Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`, retryAfterSeconds: result.retryAfterSeconds },
     429,
     { 'Retry-After': String(result.retryAfterSeconds) },
   )
@@ -307,4 +310,20 @@ function isListName(value: unknown): value is ListName {
 
 function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...headers } })
+}
+
+/** The same security headers public/_headers gives the page, for every /api answer. */
+const SECURITY_HEADERS: Record<string, string> = {
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+}
+
+function withSecurityHeaders(response: Response): Response {
+  const secured = new Response(response.body, response)
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) secured.headers.set(name, value)
+  return secured
 }
