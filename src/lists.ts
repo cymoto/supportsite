@@ -133,6 +133,35 @@ export async function saveHeadline(body: string, key: string): Promise<string> {
   return data.body
 }
 
+export type CalendarEvent = {
+  title: string
+  allDay: boolean
+  start: string
+  end: string
+  location?: string
+}
+
+export type CalendarStatus = { configured: boolean; connected: boolean }
+
+export async function loadCalendarStatus(): Promise<CalendarStatus> {
+  return callApi<CalendarStatus>('/api/google/status')
+}
+
+/** Today's events, or connected: false if Google dropped the connection. */
+export async function loadTodaysEvents(): Promise<{ connected: boolean; events: CalendarEvent[] }> {
+  return callApi('/api/google/today')
+}
+
+/** Asks the server for Google's sign-in address. */
+export async function startCalendarSignIn(key: string): Promise<string> {
+  const data = await callApi<{ url: string }>('/api/google/start', key, { method: 'POST' })
+  return data.url
+}
+
+export async function disconnectCalendar(key: string): Promise<void> {
+  await callApi('/api/google/disconnect', key, { method: 'POST' })
+}
+
 /** Calls the Worker and returns its JSON, or throws its error message. */
 async function callApi<T = unknown>(path: string, key?: string, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }

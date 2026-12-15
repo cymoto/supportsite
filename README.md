@@ -44,3 +44,11 @@ Deploys as the Cloudflare Worker `supportsite` (see `wrangler.jsonc`). Every pus
 Wrong keypad codes and wrong editing keys are counted per address (table `failed_tries`).
 After 5 wrong tries the address is locked out for 15 minutes; each wrong try after that
 doubles the lockout, up to a day. A right try clears the count, and a quiet day forgets it.
+
+## Google Calendar
+
+The "Today on your calendar" row under the suggestion uses Google sign-in (scope `calendar.readonly` only).
+It needs Worker secrets `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from a Web application OAuth client
+with the redirect URI `https://sup.cycat.dev/api/google/callback`. The refresh token is stored in D1
+(table `google_tokens`), encrypted with an AES key derived from `WRITE_KEY`; changing `WRITE_KEY`
+means connecting again. The code is in `worker/google.ts`.

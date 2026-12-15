@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'react'
+import {
+  disconnectCalendar,
+  loadCalendarStatus,
+  loadTodaysEvents,
+  startCalendarSignIn,
+  type CalendarEvent,
+} from './lists'
+import { savedWriteKey } from './writeKey'
+
+type View =
+  | { kind: 'loading' }
+  | { kind: 'hidden' } // Google isn't set up on the Worker yet
+  | { kind: 'disconnected' }
+  | { kind: 'events'; events: CalendarEvent[] }
+  | { kind: 'error'; message: string }
+
+/** Today's Google Calendar events as a sideways-scrolling row of cards, or a Connect button. */
+export function CalendarRow() {
+  const [view, setView] = useState<View>({ kind: 'loading' })
+  const [problem, setProblem] = useState(signInResultFromAddress)
+
+  async function load() {
+    try {
+      const status = await loadCalendarStatus()
+      if (!status.configured) return setView({ kind: 'hidden' })
+      if (!status.connected) return setView({ kind: 'disconnected' })
+      const today = await loadTodaysEvents()
+      setView(today.connected ? { kind: 'events', events: today.events } : { kind: 'disconnected' })
+    } catch (error) {
+      setView({ kind: 'error', message: error instanceof Error ? error.message : 'Something went wrong' })
+    }
+  }
+
+  useEffect(() => {
+    load()
+  }, [])
+
+  async function connect() {
+    const key = savedWriteKey()
+    if (!key) return setProblem('Turn on editing at the lists below to connect your calendar.')
+    try {
+      window.location.href = await startCalendarSignIn(key)
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "Couldn't start the Google sign-in")
+    }
+  }
+
+  async function disconnect() {
+    const key = savedWriteKey()
+    if (!key) return setProblem('Turn on editing at the lists below to disconnect.')
+    if (!window.confirm('Disconnect Google Calendar from this site?')) return
+    await disconnectCalendar(key).catch(() => undefined)
+    load()
+  }
+
+  if (view.kind === 'loading' || view.kind === 'hidden') return null
+
+  return (
+    <section className="calendar">
+      <div className="calendar-head">
+        <p className="eyebrow">Today on your calendar</p>
+        {view.kind === 'events' && (
+          <button className="link-button" onClick={disconnect}>
+            Disconnect
+          </button>
+        )}
+      </div>
+      {view.kind === 'disconnected' && (
+        <button className="small-button" onClick={connect}>
+          Connect Google Calendar
+        </button>
+      )}
+      {view.kind === 'error' && <p className="error">Couldn't load your calendar: {view.message}</p>}
+      {view.kind === 'events' && <EventCards events={view.events} />}
+      {problem && <p className="soft calendar-problem">{problem}</p>}
+    </section>
+  )
+}
+
+function EventCards({ events }: { events: CalendarEvent[] }) {
+  if (events.length === 0) return <p className="soft">Nothing on your calendar today.</p>
+  return (
+    <ul className="event-row">
+      {events.map((event, index) => (
+        <li key={`${event.start}-${index}`} className="card event-card">
+          <span className="event-time">{eventTime(event)}</span>
+          <span className="event-title">{event.title}</span>
+          {event.location && <span className="soft event-place">{event.location}</span>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const clock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' })
+
+/** "All day", or "9:00 AM – 10:30 AM" in Los Angeles time. */
+function eventTime(event: CalendarEvent): string {
+  if (event.allDay) return 'All day'
+  return `${clock.format(new Date(event.start))} – ${clock.format(new Date(event.end))}`
+}
+
+/** After Google sends you back, the address says how the sign-in went. Reads it once, then tidies the address. */
+function signInResultFromAddress(): string {
+  const params = new URLSearchParams(window.location.search)
+  const result = params.get('calendar')
+  if (!result) return ''
+  window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+  return result === 'error' ? "Google sign-in didn't finish. Try Connect again." : ''
+}

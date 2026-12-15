@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { CalendarRow } from './CalendarRow'
 import { Headline } from './Headline'
 import { WorkoutCat } from './WorkoutCat'
 import { ListArea, ListButtons } from './ListSections'
@@ -16,6 +17,7 @@ export function Home() {
     <main className="page" id="top">
       <Headline />
       <SuggestionCard lists={lists} />
+      <CalendarRow />
       <ListButtons />
       <WorkoutCat />
       <LookingForward />

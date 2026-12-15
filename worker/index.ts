@@ -18,14 +18,20 @@
 //   PUT    /api/notes        save { body }                (needs key)
 //   GET    /api/headline     the note at the top          (needs session)
 //   PUT    /api/headline     save { body }                (needs key)
+//   GET    /api/google/status    { configured, connected } (needs session)
+//   GET    /api/google/today     today's calendar events   (needs session)
+//   POST   /api/google/start     -> { url } for Google sign-in (needs key)
+//   GET    /api/google/callback  Google sends the browser back here (checked by one-time state)
+//   POST   /api/google/disconnect  forget and revoke       (needs key)
 //
 // Every route but /api/session and /api/unlock needs the session cookie that the right keypad code
 // (Worker secret KEYPAD_CODE) gives. Writing also needs the editing key (Worker secret WRITE_KEY),
 // sent as "Authorization: Bearer <key>". Wrong codes and keys lock the sender's address out for a while.
 
-import { hasSession, startSession, tryKey, type GuardEnv, type TryResult } from './guard'
+import { disconnect, finishSignIn, isConfigured, isConnected, startSignIn, todaysEvents, type GoogleEnv } from './google'
+import { hasSession, startSession, tryKey, type TryResult } from './guard'
 
-type Env = GuardEnv
+type Env = GoogleEnv
 
 const LISTS = ['anime', 'movies', 'manga', 'books'] as const
 type ListName = (typeof LISTS)[number]
@@ -49,6 +55,9 @@ export default {
 async function route(request: Request, path: string, env: Env): Promise<Response> {
   if (request.method === 'GET' && path === '/api/session') return json({ unlocked: await hasSession(env, request) })
   if (request.method === 'POST' && path === '/api/unlock') return unlock(request, env)
+  // Google's redirect is a cross-site visit, so the SameSite=Strict session cookie isn't sent;
+  // the one-time state (made only by a signed-in browser with the editing key) guards it instead.
+  if (request.method === 'GET' && path === '/api/google/callback') return finishSignIn(request, env)
 
   if (!(await hasSession(env, request))) return json({ error: 'Locked' }, 401)
 
@@ -57,6 +66,8 @@ async function route(request: Request, path: string, env: Env): Promise<Response
   if (request.method === 'GET' && path === '/api/recurring') return getRecurring(env)
   if (request.method === 'GET' && path === '/api/notes') return getNotes(env)
   if (request.method === 'GET' && path === '/api/headline') return getHeadline(env)
+  if (request.method === 'GET' && path === '/api/google/status') return googleStatus(env)
+  if (request.method === 'GET' && path === '/api/google/today') return googleToday(env)
 
   const denied = await checkKey(request, env)
   if (denied) return denied
@@ -73,6 +84,11 @@ async function route(request: Request, path: string, env: Env): Promise<Response
 
   if (request.method === 'PUT' && path === '/api/notes') return saveNotes(request, env)
   if (request.method === 'PUT' && path === '/api/headline') return saveHeadline(request, env)
+  if (request.method === 'POST' && path === '/api/google/start') return googleStart(env)
+  if (request.method === 'POST' && path === '/api/google/disconnect') {
+    await disconnect(env)
+    return json({ ok: true })
+  }
 
   if (request.method === 'POST' && path === '/api/recurring') return addRecurring(request, env)
   const recurringMatch = path.match(/^\/api\/recurring\/(\d+)$/)
@@ -236,6 +252,23 @@ async function saveHeadline(request: Request, env: Env): Promise<Response> {
     .bind(text)
     .run()
   return json({ ok: true, body: text })
+}
+
+async function googleStatus(env: Env): Promise<Response> {
+  return json({ configured: isConfigured(env), connected: await isConnected(env) })
+}
+
+async function googleToday(env: Env): Promise<Response> {
+  if (!isConfigured(env)) return json({ connected: false, events: [] })
+  const events = await todaysEvents(env)
+  if (events === 'disconnected') return json({ connected: false, events: [] })
+  return json({ connected: true, events })
+}
+
+async function googleStart(env: Env): Promise<Response> {
+  if (!isConfigured(env)) return json({ error: 'Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to the Worker first' }, 503)
+  const { url, cookie } = await startSignIn(env)
+  return json({ url }, 200, { 'Set-Cookie': cookie })
 }
 
 /** Checks the keypad code and, if right, gives this browser a session cookie. */

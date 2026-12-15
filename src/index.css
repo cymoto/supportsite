@@ -368,3 +368,37 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 .headline-input { outline: none; caret-color: var(--teal); }
 .headline-input::placeholder { color: var(--soft); opacity: 0.6; }
 .headline-problem { margin: 4px 0 0; font-size: 14px; }
+
+/* ---------- Today's calendar ---------- */
+
+.calendar { margin-top: 20px; }
+
+.calendar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.event-row {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 8px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+
+.event-card {
+  flex: 0 0 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scroll-snap-align: start;
+}
+
+.event-time { color: var(--teal); font: 700 14px ui-monospace, monospace; }
+.event-title { font-size: 17px; }
+.event-place { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-problem { margin: 6px 0 0; font-size: 14px; }
