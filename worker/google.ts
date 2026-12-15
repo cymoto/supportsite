@@ -1,6 +1,7 @@
 // Google Calendar: the "Connect Google Calendar" sign-in, and today's events.
 //
-// The sign-in asks only for calendar.readonly. Google's refresh token is stored in D1 encrypted
+// The sign-in asks only for calendar.events: read and add events, nothing else in the account.
+// Google's refresh token is stored in D1 encrypted
 // with a key derived from the WRITE_KEY secret, and never leaves the Worker.
 // Needs Worker secrets GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
 
@@ -12,7 +13,7 @@ export type GoogleEnv = GuardEnv & {
 }
 
 const REDIRECT_URI = 'https://sup.cycat.dev/api/google/callback'
-const SCOPE = 'https://www.googleapis.com/auth/calendar.readonly'
+const SCOPE = 'https://www.googleapis.com/auth/calendar.events'
 const TIME_ZONE = 'America/Los_Angeles'
 const STATE_COOKIE = 'sup_oauth_state'
 const STATE_MS = 10 * 60 * 1000
@@ -32,6 +33,12 @@ export function isConfigured(env: GoogleEnv): boolean {
 
 export async function isConnected(env: GoogleEnv): Promise<boolean> {
   return (await env.DB.prepare('SELECT 1 FROM google_tokens WHERE id = 1').first()) !== null
+}
+
+/** True when the stored connection was made with permission to add events (older ones were read-only). */
+export async function canAddEvents(env: GoogleEnv): Promise<boolean> {
+  const row = await env.DB.prepare('SELECT scope FROM google_tokens WHERE id = 1').first<{ scope: string | null }>()
+  return Boolean(row?.scope?.split(' ').includes(SCOPE))
 }
 
 // ---------- Sign-in ----------
@@ -75,7 +82,7 @@ export async function finishSignIn(request: Request, env: GoogleEnv): Promise<Re
   const tokens = await askGoogleForTokens(env, { grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI })
   if (!tokens?.refresh_token) return backToPage('error', clearCookie)
 
-  await saveRefreshToken(env, tokens.refresh_token)
+  await saveRefreshToken(env, tokens.refresh_token, tokens.scope ?? '')
   return backToPage('connected', clearCookie)
 }
 
@@ -108,15 +115,8 @@ function backToPage(result: 'connected' | 'error', cookie: string): Response {
 
 /** Today's events (Los Angeles day) from the primary calendar: all-day first, then by start time. */
 export async function todaysEvents(env: GoogleEnv): Promise<CalendarEvent[] | 'disconnected'> {
-  const refreshToken = await loadRefreshToken(env)
-  if (!refreshToken) return 'disconnected'
-
-  const tokens = await askGoogleForTokens(env, { grant_type: 'refresh_token', refresh_token: refreshToken })
-  if (!tokens?.access_token) {
-    // Google no longer accepts the token (revoked or expired): forget it so the Connect button shows.
-    await env.DB.prepare('DELETE FROM google_tokens WHERE id = 1').run()
-    return 'disconnected'
-  }
+  const accessToken = await freshAccessToken(env)
+  if (!accessToken) return 'disconnected'
 
   const { start, end } = todayBoundsInLosAngeles()
   const params = new URLSearchParams({
@@ -128,11 +128,60 @@ export async function todaysEvents(env: GoogleEnv): Promise<CalendarEvent[] | 'd
     maxResults: '50',
   })
   const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?${params}`, {
-    headers: { Authorization: `Bearer ${tokens.access_token}` },
+    headers: { Authorization: `Bearer ${accessToken}` },
   })
   if (!response.ok) throw new Error(`Google Calendar answered ${response.status}`)
   const data = await response.json<{ items?: GoogleEvent[] }>()
   return (data.items ?? []).filter((item) => item.status !== 'cancelled').map(toCalendarEvent).sort(allDayFirstThenByStart)
+}
+
+/** A short-lived access token from the stored refresh token, or null when there's no working connection. */
+async function freshAccessToken(env: GoogleEnv): Promise<string | null> {
+  const refreshToken = await loadRefreshToken(env)
+  if (!refreshToken) return null
+  const tokens = await askGoogleForTokens(env, { grant_type: 'refresh_token', refresh_token: refreshToken })
+  if (!tokens?.access_token) {
+    // Google no longer accepts the token (revoked or expired): forget it so the Connect button shows.
+    await env.DB.prepare('DELETE FROM google_tokens WHERE id = 1').run()
+    return null
+  }
+  return tokens.access_token
+}
+
+// ---------- Adding an event ----------
+
+/** A checked event to add: a date like 2026-12-15 and 24-hour times like 09:30, in Los Angeles time. */
+export type NewEvent = {
+  title: string
+  date: string
+  start: string
+  end: string
+  location: string
+  description: string
+}
+
+export type AddResult = 'added' | 'disconnected' | 'needs-reconnect'
+
+/** Adds a one-time event to the primary calendar. */
+export async function addEvent(env: GoogleEnv, event: NewEvent): Promise<AddResult> {
+  if (!(await canAddEvents(env))) return (await isConnected(env)) ? 'needs-reconnect' : 'disconnected'
+  const accessToken = await freshAccessToken(env)
+  if (!accessToken) return 'disconnected'
+
+  const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      summary: event.title,
+      ...(event.location ? { location: event.location } : {}),
+      ...(event.description ? { description: event.description } : {}),
+      start: { dateTime: `${event.date}T${event.start}:00`, timeZone: TIME_ZONE },
+      end: { dateTime: `${event.date}T${event.end}:00`, timeZone: TIME_ZONE },
+    }),
+  })
+  if (response.status === 403) return 'needs-reconnect'
+  if (!response.ok) throw new Error(`Google Calendar answered ${response.status}`)
+  return 'added'
 }
 
 type GoogleEvent = {
@@ -178,7 +227,7 @@ function offsetOn(date: string): string {
 
 // ---------- Talking to Google's token endpoint ----------
 
-type TokenAnswer = { access_token?: string; refresh_token?: string }
+type TokenAnswer = { access_token?: string; refresh_token?: string; scope?: string }
 
 async function askGoogleForTokens(env: GoogleEnv, fields: Record<string, string>): Promise<TokenAnswer | null> {
   const response = await fetch('https://oauth2.googleapis.com/token', {
@@ -192,14 +241,15 @@ async function askGoogleForTokens(env: GoogleEnv, fields: Record<string, string>
 
 // ---------- The stored refresh token, encrypted ----------
 
-async function saveRefreshToken(env: GoogleEnv, refreshToken: string): Promise<void> {
+async function saveRefreshToken(env: GoogleEnv, refreshToken: string, scope: string): Promise<void> {
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await tokenKey(env), new TextEncoder().encode(refreshToken))
   await env.DB.prepare(
-    `INSERT INTO google_tokens (id, encrypted, iv, connected_at) VALUES (1, ?, ?, datetime('now'))
-     ON CONFLICT (id) DO UPDATE SET encrypted = excluded.encrypted, iv = excluded.iv, connected_at = excluded.connected_at`,
+    `INSERT INTO google_tokens (id, encrypted, iv, scope, connected_at) VALUES (1, ?, ?, ?, datetime('now'))
+     ON CONFLICT (id) DO UPDATE SET encrypted = excluded.encrypted, iv = excluded.iv, scope = excluded.scope,
+       connected_at = excluded.connected_at`,
   )
-    .bind(toBase64(new Uint8Array(encrypted)), toBase64(iv))
+    .bind(toBase64(new Uint8Array(encrypted)), toBase64(iv), scope)
     .run()
 }
 

@@ -473,3 +473,34 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 
 .navigation { margin-top: 28px; }
 .navigation .list-buttons:first-of-type { margin-top: 0; }
+
+/* ---------- Add to calendar pop-up ---------- */
+
+.button-card { cursor: pointer; font-family: ui-monospace, monospace; }
+
+.event-dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 24px;
+  box-sizing: border-box;
+  color: var(--ink);
+}
+
+.event-dialog:not([open]) { display: none; }
+.event-dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+
+.event-form { display: flex; flex-direction: column; gap: 14px; }
+.event-form h2 { margin-bottom: 4px; }
+
+.event-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.event-field .text-box { width: 100%; box-sizing: border-box; }
+
+.event-times { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.event-description { min-height: 90px; resize: vertical; font: inherit; }
+
+.event-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+.small-button.primary { border-color: var(--teal); }
+.small-button:disabled { opacity: 0.6; cursor: default; }

@@ -141,7 +141,23 @@ export type CalendarEvent = {
   location?: string
 }
 
-export type CalendarStatus = { configured: boolean; connected: boolean }
+/** canAdd is false for a connection made before the site could add events (it needs a reconnect). */
+export type CalendarStatus = { configured: boolean; connected: boolean; canAdd: boolean }
+
+/** What the "Add to calendar" card sends: date as MM/DD/YYYY, times as 24-hour HH:MM. */
+export type NewCalendarEvent = {
+  title: string
+  date: string
+  start: string
+  end: string
+  location: string
+  description: string
+}
+
+/** Adds an event to Google Calendar. */
+export async function addCalendarEvent(event: NewCalendarEvent, key: string): Promise<void> {
+  await callApi('/api/google/events', key, { method: 'POST', body: JSON.stringify(event) })
+}
 
 export async function loadCalendarStatus(): Promise<CalendarStatus> {
   return callApi<CalendarStatus>('/api/google/status')

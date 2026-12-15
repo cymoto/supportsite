@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AddEventDialog } from './AddEventDialog'
 import { AddItemForm } from './AddItemForm'
 import { EditKeyBar } from './EditKeyBar'
 import { NotesSection } from './NotesSection'
@@ -17,6 +18,7 @@ const todoButtons = [
 
 /** One button per list that jumps down to it: the watch/read lists, then a row for the to-dos. */
 export function ListButtons() {
+  const [addingEvent, setAddingEvent] = useState(false)
   return (
     <nav aria-label="Lists" className="navigation">
       <p className="eyebrow">Navigation</p>
@@ -33,7 +35,11 @@ export function ListButtons() {
             {button.label}
           </a>
         ))}
+        <button className="card button-card" onClick={() => setAddingEvent(true)}>
+          Add to calendar
+        </button>
       </div>
+      <AddEventDialog open={addingEvent} onClose={() => setAddingEvent(false)} />
     </nav>
   )
 }

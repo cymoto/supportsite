@@ -23,12 +23,13 @@
 //   POST   /api/google/start     -> { url } for Google sign-in (needs key)
 //   GET    /api/google/callback  Google sends the browser back here (checked by one-time state)
 //   POST   /api/google/disconnect  forget and revoke       (needs key)
+//   POST   /api/google/events  add { title, date, start, end, location, description } (needs key)
 //
 // Every route but /api/session and /api/unlock needs the session cookie that the right keypad code
 // (Worker secret KEYPAD_CODE) gives. Writing also needs the editing key (Worker secret WRITE_KEY),
 // sent as "Authorization: Bearer <key>". Wrong codes and keys lock the sender's address out for a while.
 
-import { disconnect, finishSignIn, isConfigured, isConnected, startSignIn, todaysEvents, type GoogleEnv } from './google'
+import { addEvent, canAddEvents, disconnect, finishSignIn, isConfigured, isConnected, startSignIn, todaysEvents, type GoogleEnv, type NewEvent } from './google'
 import { hasSession, startSession, tryKey, type TryResult } from './guard'
 
 type Env = GoogleEnv
@@ -87,6 +88,7 @@ async function route(request: Request, path: string, env: Env): Promise<Response
   if (request.method === 'PUT' && path === '/api/notes') return saveNotes(request, env)
   if (request.method === 'PUT' && path === '/api/headline') return saveHeadline(request, env)
   if (request.method === 'POST' && path === '/api/google/start') return googleStart(env)
+  if (request.method === 'POST' && path === '/api/google/events') return googleAddEvent(request, env)
   if (request.method === 'POST' && path === '/api/google/disconnect') {
     await disconnect(env)
     return json({ ok: true })
@@ -257,7 +259,55 @@ async function saveHeadline(request: Request, env: Env): Promise<Response> {
 }
 
 async function googleStatus(env: Env): Promise<Response> {
-  return json({ configured: isConfigured(env), connected: await isConnected(env) })
+  return json({ configured: isConfigured(env), connected: await isConnected(env), canAdd: await canAddEvents(env) })
+}
+
+/** Adds one event to the calendar from the "Add to calendar" card. */
+async function googleAddEvent(request: Request, env: Env): Promise<Response> {
+  if (!isConfigured(env)) return json({ error: 'Google Calendar is not set up on the site yet' }, 503)
+  const body = await request.json<Record<string, unknown>>().catch(() => ({}) as Record<string, unknown>)
+  const checked = checkNewEvent(body)
+  if (typeof checked === 'string') return json({ error: checked }, 400)
+
+  const result = await addEvent(env, checked)
+  if (result === 'disconnected') return json({ error: 'Connect Google Calendar first' }, 409)
+  if (result === 'needs-reconnect') return json({ error: 'Reconnect Google Calendar to let the site add events', reconnect: true }, 409)
+  return json({ ok: true }, 201)
+}
+
+/** The event to add, or what's wrong with it. Takes a date as MM/DD/YYYY and times as 24-hour HH:MM. */
+function checkNewEvent(body: Record<string, unknown>): NewEvent | string {
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+  const title = text(body.title)
+  const location = text(body.location)
+  const description = text(body.description)
+  const date = usDateToIso(text(body.date))
+  const start = clockTime(text(body.start))
+  const end = clockTime(text(body.end))
+
+  if (!title || title.length > MAX_TITLE_LENGTH) return 'The title must be 1 to 200 characters'
+  if (!date) return 'Write the date as MM/DD/YYYY'
+  if (!start || !end) return 'Write the times as 24-hour HH:MM, like 14:30'
+  if (end <= start) return 'The end time must be after the start time'
+  if (location.length > 300) return 'The location can be up to 300 characters'
+  if (description.length > 5000) return 'The description can be up to 5,000 characters'
+  return { title, date, start, end, location, description }
+}
+
+/** "12/5/2026" or "12/05/2026" -> "2026-12-05", or null if it isn't a real date. */
+function usDateToIso(value: string): string | null {
+  const match = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
+  if (!match) return null
+  const [month, day, year] = match.slice(1).map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null
+  return date.toISOString().slice(0, 10)
+}
+
+/** "9:05" or "09:05" -> "09:05", or null if it isn't a 24-hour time. */
+function clockTime(value: string): string | null {
+  const match = value.match(/^([01]?\d|2[0-3]):([0-5]\d)$/)
+  return match ? `${match[1].padStart(2, '0')}:${match[2]}` : null
 }
 
 async function googleToday(env: Env): Promise<Response> {

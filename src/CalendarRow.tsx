@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { onCalendarChange } from './calendarChanges'
 import {
   disconnectCalendar,
   loadCalendarStatus,
@@ -12,7 +13,7 @@ type View =
   | { kind: 'loading' }
   | { kind: 'hidden' } // Google isn't set up on the Worker yet
   | { kind: 'disconnected' }
-  | { kind: 'events'; events: CalendarEvent[] }
+  | { kind: 'events'; events: CalendarEvent[]; canAdd: boolean }
   | { kind: 'error'; message: string }
 
 /** Today's Google Calendar events as a sideways-scrolling row of cards, or a Connect button. */
@@ -26,7 +27,7 @@ export function CalendarRow() {
       if (!status.configured) return setView({ kind: 'hidden' })
       if (!status.connected) return setView({ kind: 'disconnected' })
       const today = await loadTodaysEvents()
-      setView(today.connected ? { kind: 'events', events: today.events } : { kind: 'disconnected' })
+      setView(today.connected ? { kind: 'events', events: today.events, canAdd: status.canAdd } : { kind: 'disconnected' })
     } catch (error) {
       setView({ kind: 'error', message: error instanceof Error ? error.message : 'Something went wrong' })
     }
@@ -34,6 +35,7 @@ export function CalendarRow() {
 
   useEffect(() => {
     load()
+    return onCalendarChange(load)
   }, [])
 
   async function connect() {
@@ -73,6 +75,14 @@ export function CalendarRow() {
       )}
       {view.kind === 'error' && <p className="error">Couldn't load your calendar: {view.message}</p>}
       {view.kind === 'events' && <EventCards events={view.events} />}
+      {view.kind === 'events' && !view.canAdd && (
+        <p className="soft calendar-problem">
+          To add events from here, reconnect once so Google can allow it.{' '}
+          <button className="link-button" onClick={connect}>
+            Reconnect
+          </button>
+        </p>
+      )}
       {problem && <p className="soft calendar-problem">{problem}</p>}
     </section>
   )
