@@ -23,7 +23,7 @@ export function SuggestionCard({ lists }: { lists: Lists | null }) {
           <p className="suggestion-title">{suggestion.title}</p>
         </>
       ) : (
-        <h1>Take it easy</h1>
+        <h1>{lists ? 'Take it easy' : 'Picking something...'}</h1>
       )}
       <button className="small-button" onClick={pickAgain}>
         Pick again
