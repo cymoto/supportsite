@@ -53,6 +53,8 @@ export function ListArea({ lists, onChange }: { lists: Lists | null; onChange: (
   return (
     <div className="list-area">
       <EditKeyBar writeKey={writeKey} onKeyChange={setWriteKey} />
+      <TodoSection writeKey={writeKey} list="shopping" />
+      <NotesSection writeKey={writeKey} />
       <input
         className="text-box search-box"
         type="search"
@@ -74,9 +76,7 @@ export function ListArea({ lists, onChange }: { lists: Lists | null; onChange: (
       <TodoSection writeKey={writeKey} />
       <RecurringSection period="daily" writeKey={writeKey} />
       <RecurringSection period="weekly" writeKey={writeKey} />
-      <TodoSection writeKey={writeKey} list="shopping" />
       <TomorrowSection />
-      <NotesSection writeKey={writeKey} />
     </div>
   )
 }
