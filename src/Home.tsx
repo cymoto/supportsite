@@ -3,7 +3,7 @@ import { CalendarRow } from './CalendarRow'
 import { TodoCardRows } from './TodoCardRows'
 import { Headline } from './Headline'
 import { WorkoutCat } from './WorkoutCat'
-import { ListArea, ListButtons, WatchListButtons } from './ListSections'
+import { ListArea, Navigation } from './ListSections'
 import { LookingForward } from './LookingForward'
 import { Reminders } from './Reminders'
 import { ScrollTopButton } from './ScrollTopButton'
@@ -18,10 +18,9 @@ export function Home() {
     <main className="page" id="top">
       <Headline />
       <SuggestionCard lists={lists} />
-      <WatchListButtons />
+      <Navigation />
       <CalendarRow />
       <TodoCardRows />
-      <ListButtons />
       <WorkoutCat />
       <LookingForward />
       <Reminders />

@@ -503,6 +503,16 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 
 .tomorrow-link { display: inline-block; margin-top: 12px; text-decoration: none; }
 
+/* ---------- Today's calendar: a light panel so it stands out a little ---------- */
+
+.calendar-today {
+  margin-top: 28px;
+  padding: 16px 18px 18px;
+  background: rgba(94, 234, 212, 0.06);
+  border: 1px solid rgba(94, 234, 212, 0.16);
+  border-radius: 8px;
+}
+
 /* ---------- Phones and touch screens ---------- */
 
 /* No double-tap zoom on buttons, so two quick taps on a to-do card count as two taps. */

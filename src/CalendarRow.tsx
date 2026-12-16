@@ -57,7 +57,7 @@ export function CalendarRow() {
   if (view.kind === 'loading' || view.kind === 'hidden') return null
 
   return (
-    <section className="calendar">
+    <section className="calendar calendar-today">
       <div className="calendar-head">
         <p className="eyebrow">Today on your calendar</p>
         {view.kind === 'events' && (

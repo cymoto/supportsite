@@ -12,21 +12,11 @@ const todoButtons = [
   { id: notesSectionId, label: 'Notes' },
 ]
 
-/** One button per watch/read list (Anime, Movies, Manga, Books) that jumps down to it. Sits under Something to do. */
-export function WatchListButtons() {
-  return (
-    <nav aria-label="Watch and read lists" className="list-buttons">
-      {listSections.map((section) => (
-        <a key={section.key} className="card button-card" href={`#${sectionId(section.key)}`}>
-          {section.label}
-        </a>
-      ))}
-    </nav>
-  )
-}
-
-/** Navigation: buttons for Shopping list and Notes. The to-do rows link to their own sections. */
-export function ListButtons() {
+/**
+ * Navigation, right under Something to do: Shopping list and Notes, then one button per
+ * watch/read list (Anime, TV, Movies, Manga, Books). The to-do rows link to their own sections.
+ */
+export function Navigation() {
   return (
     <nav aria-label="Navigation" className="navigation">
       <p className="eyebrow">Navigation</p>
@@ -34,6 +24,13 @@ export function ListButtons() {
         {todoButtons.map((button) => (
           <a key={button.id} className="card button-card" href={`#${button.id}`}>
             {button.label}
+          </a>
+        ))}
+      </div>
+      <div className="list-buttons">
+        {listSections.map((section) => (
+          <a key={section.key} className="card button-card" href={`#${sectionId(section.key)}`}>
+            {section.label}
           </a>
         ))}
       </div>
