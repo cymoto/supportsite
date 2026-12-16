@@ -550,3 +550,20 @@ body { -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
 /* "Lists" header above the search box: same top spacing and rule as a section. */
 .lists-heading { margin-top: 56px; padding-top: 24px; border-top: 2px solid var(--card); }
 @media (max-width: 600px) { .lists-heading { margin-top: 40px; } }
+
+/* ---------- Buttons: a teal fill so they stand apart from cards ---------- */
+
+.button-card, .small-button, .sign-in-button, .plus-button {
+  background: rgba(20, 184, 166, 0.2);
+  border-color: var(--teal-dark);
+}
+
+.button-card:hover, .button-card:focus-visible,
+.small-button:hover, .small-button:focus-visible,
+.sign-in-button:hover, .sign-in-button:focus-visible,
+.plus-button:hover, .plus-button:focus-visible {
+  background: rgba(20, 184, 166, 0.32);
+  border-color: var(--teal);
+}
+
+.small-button:disabled, .small-button:disabled:hover { background: rgba(20, 184, 166, 0.2); }
