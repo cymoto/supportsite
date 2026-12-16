@@ -9,7 +9,7 @@ const SETUP: Record<TodoList, { title: string; id: string; placeholder: string; 
 }
 
 /** The to-do list (or shopping list) near the bottom. Ticking a box removes that item. */
-export function TodoSection({ writeKey, list = 'todo' }: { writeKey: string; list?: TodoList }) {
+export function TodoSection({ list = 'todo' }: { list?: TodoList }) {
   const setup = SETUP[list]
   const [todos, setTodos] = useState<Todo[] | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -36,16 +36,14 @@ export function TodoSection({ writeKey, list = 'todo' }: { writeKey: string; lis
   return (
     <section className="list-section" id={setup.id}>
       <h2>{setup.title}</h2>
-      {writeKey && (
-        <QuickAddForm placeholder={setup.placeholder} onAdd={(title) => addTodo(title, writeKey, list).then(changed)} />
-      )}
+      <QuickAddForm placeholder={setup.placeholder} onAdd={(title) => addTodo(title, list).then(changed)} />
       {loadError && <p className="error">Couldn't load the {setup.title.toLowerCase()}: {loadError}</p>}
       {!todos && !loadError && <p className="soft">Loading...</p>}
       {todos && todos.length === 0 && <p className="soft">{setup.empty}</p>}
       {todos && todos.length > 0 && (
         <ul className="list">
           {todos.map((todo) => (
-            <TodoRow key={todo.id} todo={todo} writeKey={writeKey} onDone={changed} />
+            <TodoRow key={todo.id} todo={todo} onDone={changed} />
           ))}
         </ul>
       )}
@@ -53,14 +51,14 @@ export function TodoSection({ writeKey, list = 'todo' }: { writeKey: string; lis
   )
 }
 
-/** One to-do. With editing on, its box checks it off for good. */
-function TodoRow({ todo, writeKey, onDone }: { todo: Todo; writeKey: string; onDone: () => void }) {
+/** One to-do. Its box checks it off for good. */
+function TodoRow({ todo, onDone }: { todo: Todo; onDone: () => void }) {
   const [checking, setChecking] = useState(false)
 
   async function checkOff() {
     setChecking(true)
     try {
-      await removeTodo(todo.id, writeKey)
+      await removeTodo(todo.id)
       onDone()
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'Something went wrong')
@@ -71,7 +69,7 @@ function TodoRow({ todo, writeKey, onDone }: { todo: Todo; writeKey: string; onD
   return (
     <li className={checking ? 'todo-row checking' : 'todo-row'}>
       <label>
-        {writeKey && <input type="checkbox" checked={checking} disabled={checking} onChange={checkOff} />}
+        <input type="checkbox" checked={checking} disabled={checking} onChange={checkOff} />
         <span>{todo.title}</span>
       </label>
     </li>

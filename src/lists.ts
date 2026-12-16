@@ -32,23 +32,13 @@ export async function loadLists(): Promise<Lists> {
 }
 
 /** Adds a title to a list. Throws with "Already on the list" for a repeat. */
-export async function addItem(list: ListKey, title: string, key: string): Promise<void> {
-  await callApi('/api/items', key, { method: 'POST', body: JSON.stringify({ list, title }) })
+export async function addItem(list: ListKey, title: string): Promise<void> {
+  await callApi('/api/items', { method: 'POST', body: JSON.stringify({ list, title }) })
 }
 
 /** Removes one item for good. */
-export async function removeItem(id: number, key: string): Promise<void> {
-  await callApi(`/api/items/${id}`, key, { method: 'DELETE' })
-}
-
-/** Checks an editing key with the database. Returns '' if it's right, or why it was refused. */
-export async function checkWriteKey(key: string): Promise<string> {
-  try {
-    await callApi('/api/key-check', key)
-    return ''
-  } catch (error) {
-    return error instanceof Error ? error.message : "That key didn't work."
-  }
+export async function removeItem(id: number): Promise<void> {
+  await callApi(`/api/items/${id}`, { method: 'DELETE' })
 }
 
 /** The titles whose name contains the search text (any case). */
@@ -76,13 +66,13 @@ export async function loadTodos(list: TodoList = 'todo'): Promise<Todo[]> {
   return callApi<Todo[]>(`/api/todos?list=${list}`)
 }
 
-export async function addTodo(title: string, key: string, list: TodoList = 'todo'): Promise<void> {
-  await callApi('/api/todos', key, { method: 'POST', body: JSON.stringify({ title, list }) })
+export async function addTodo(title: string, list: TodoList = 'todo'): Promise<void> {
+  await callApi('/api/todos', { method: 'POST', body: JSON.stringify({ title, list }) })
 }
 
 /** Checks a to-do off, which deletes it. */
-export async function removeTodo(id: number, key: string): Promise<void> {
-  await callApi(`/api/todos/${id}`, key, { method: 'DELETE' })
+export async function removeTodo(id: number): Promise<void> {
+  await callApi(`/api/todos/${id}`, { method: 'DELETE' })
 }
 
 /** Daily to-dos uncheck at midnight; weekly ones at midnight going into Monday (Los Angeles time). */
@@ -101,18 +91,18 @@ export async function loadRecurring(period: Period): Promise<RecurringTodo[]> {
   return all.filter((item) => item.period === period)
 }
 
-export async function addRecurring(title: string, period: Period, key: string): Promise<void> {
-  await callApi('/api/recurring', key, { method: 'POST', body: JSON.stringify({ title, period }) })
+export async function addRecurring(title: string, period: Period): Promise<void> {
+  await callApi('/api/recurring', { method: 'POST', body: JSON.stringify({ title, period }) })
 }
 
 /** Checks or unchecks a recurring to-do for today. */
-export async function setRecurringChecked(id: number, checked: boolean, key: string): Promise<void> {
-  await callApi(`/api/recurring/${id}`, key, { method: 'PUT', body: JSON.stringify({ checked }) })
+export async function setRecurringChecked(id: number, checked: boolean): Promise<void> {
+  await callApi(`/api/recurring/${id}`, { method: 'PUT', body: JSON.stringify({ checked }) })
 }
 
 /** Takes a to-do off the recurring list for good. */
-export async function removeRecurring(id: number, key: string): Promise<void> {
-  await callApi(`/api/recurring/${id}`, key, { method: 'DELETE' })
+export async function removeRecurring(id: number): Promise<void> {
+  await callApi(`/api/recurring/${id}`, { method: 'DELETE' })
 }
 
 /** The id of the notes section, so a button can jump to it. */
@@ -123,8 +113,8 @@ export async function loadNotes(): Promise<string> {
   return data.body
 }
 
-export async function saveNotes(body: string, key: string): Promise<void> {
-  await callApi('/api/notes', key, { method: 'PUT', body: JSON.stringify({ body }) })
+export async function saveNotes(body: string): Promise<void> {
+  await callApi('/api/notes', { method: 'PUT', body: JSON.stringify({ body }) })
 }
 
 export async function loadHeadline(): Promise<string> {
@@ -133,8 +123,8 @@ export async function loadHeadline(): Promise<string> {
 }
 
 /** Saves the note at the top and returns it as stored (trimmed). */
-export async function saveHeadline(body: string, key: string): Promise<string> {
-  const data = await callApi<{ body: string }>('/api/headline', key, { method: 'PUT', body: JSON.stringify({ body }) })
+export async function saveHeadline(body: string): Promise<string> {
+  const data = await callApi<{ body: string }>('/api/headline', { method: 'PUT', body: JSON.stringify({ body }) })
   return data.body
 }
 
@@ -160,8 +150,8 @@ export type NewCalendarEvent = {
 }
 
 /** Adds an event to Google Calendar. */
-export async function addCalendarEvent(event: NewCalendarEvent, key: string): Promise<void> {
-  await callApi('/api/google/events', key, { method: 'POST', body: JSON.stringify(event) })
+export async function addCalendarEvent(event: NewCalendarEvent): Promise<void> {
+  await callApi('/api/google/events', { method: 'POST', body: JSON.stringify(event) })
 }
 
 export async function loadCalendarStatus(): Promise<CalendarStatus> {
@@ -182,20 +172,18 @@ export async function loadTomorrowsEvents(): Promise<{ connected: boolean; event
 export const tomorrowSectionId = 'tomorrow'
 
 /** Asks the server for Google's sign-in address. */
-export async function startCalendarSignIn(key: string): Promise<string> {
-  const data = await callApi<{ url: string }>('/api/google/start', key, { method: 'POST' })
+export async function startCalendarSignIn(): Promise<string> {
+  const data = await callApi<{ url: string }>('/api/google/start', { method: 'POST' })
   return data.url
 }
 
-export async function disconnectCalendar(key: string): Promise<void> {
-  await callApi('/api/google/disconnect', key, { method: 'POST' })
+export async function disconnectCalendar(): Promise<void> {
+  await callApi('/api/google/disconnect', { method: 'POST' })
 }
 
 /** Calls the Worker and returns its JSON, or throws its error message. */
-async function callApi<T = unknown>(path: string, key?: string, init: RequestInit = {}): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (key) headers.Authorization = `Bearer ${key}`
-  const response = await fetch(path, { ...init, headers })
+async function callApi<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json' } })
   const data = await response.json().catch(() => ({}))
   // The session ran out: reload so the sign-in screen shows again.
   if (response.status === 401 && data.error === 'Locked') window.location.reload()

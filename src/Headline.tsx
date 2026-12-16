@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { loadHeadline, saveHeadline } from './lists'
-import { savedWriteKey } from './writeKey'
 
 const PLACEHOLDER = 'Tap here to write yourself something kind'
 
 /**
  * Your own positive note at the top of the page. It reads like a heading, not a box.
- * Click it to edit (with editing on), Enter or clicking away saves, Escape cancels.
+ * Click it to edit; Enter or clicking away saves, Escape cancels.
  */
 export function Headline() {
   const [text, setText] = useState('')
@@ -20,7 +19,6 @@ export function Headline() {
   }, [])
 
   function startEditing() {
-    if (!savedWriteKey()) return setProblem('Turn on editing at the lists below to change this.')
     setProblem('')
     setDraft(text)
   }
@@ -31,7 +29,7 @@ export function Headline() {
     setDraft(null)
     if (typed.trim() === text) return
     try {
-      setText(await saveHeadline(typed, savedWriteKey()))
+      setText(await saveHeadline(typed))
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "Couldn't save")
     }

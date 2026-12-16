@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { addRecurring, addTodo, loadRecurring, loadTodos, recurringSectionId, removeTodo, setRecurringChecked, todoSectionId } from './lists'
 import { QuickAddDialog } from './QuickAddDialog'
 import { announceTodoChange, onTodoChange, type TodoKind } from './todoChanges'
-import { savedWriteKey } from './writeKey'
 
 /** What a card row needs to know about one of the to-do lists. */
 type RowSource = {
@@ -14,10 +13,10 @@ type RowSource = {
   /** The cards still to do, plus whether the list has anything in it at all. */
   load: () => Promise<{ open: CardItem[]; total: number }>
   /** Adds a new one, from the + button's pop-up. */
-  add: (title: string, key: string) => Promise<void>
+  add: (title: string) => Promise<void>
   emptyText: string
   /** Checks one off: crossed out for the day or week, or removed for a plain to-do. */
-  finish: (id: number, key: string) => Promise<void>
+  finish: (id: number) => Promise<void>
 }
 
 type CardItem = { id: number; title: string }
@@ -27,31 +26,31 @@ const SOURCES: RowSource[] = [
     kind: 'daily',
     title: 'Daily to do',
     sectionId: recurringSectionId('daily'),
-    add: (title, key) => addRecurring(title, 'daily', key),
+    add: (title) => addRecurring(title, 'daily'),
     emptyText: 'No daily to-dos yet.',
     allDoneText: 'All done for today.',
     load: () => loadRecurring('daily').then(openRecurring),
-    finish: (id, key) => setRecurringChecked(id, true, key),
+    finish: (id) => setRecurringChecked(id, true),
   },
   {
     kind: 'weekly',
     title: 'Weekly to do',
     sectionId: recurringSectionId('weekly'),
-    add: (title, key) => addRecurring(title, 'weekly', key),
+    add: (title) => addRecurring(title, 'weekly'),
     emptyText: 'No weekly to-dos yet.',
     allDoneText: 'All done this week.',
     load: () => loadRecurring('weekly').then(openRecurring),
-    finish: (id, key) => setRecurringChecked(id, true, key),
+    finish: (id) => setRecurringChecked(id, true),
   },
   {
     kind: 'todo',
     title: 'To do',
     sectionId: todoSectionId,
-    add: (title, key) => addTodo(title, key),
+    add: (title) => addTodo(title),
     emptyText: 'Nothing to do. Nice.',
     allDoneText: '',
     load: () => loadTodos().then((todos) => ({ open: todos, total: todos.length })),
-    finish: (id, key) => removeTodo(id, key),
+    finish: (id) => removeTodo(id),
   },
 ]
 
@@ -80,8 +79,8 @@ function CardRow({ source }: { source: RowSource }) {
   const [problem, setProblem] = useState('')
   const [adding, setAdding] = useState(false)
 
-  async function quickAdd(title: string, key: string) {
-    await source.add(title, key)
+  async function quickAdd(title: string) {
+    await source.add(title)
     reload()
     announceTodoChange(source.kind)
   }
@@ -102,10 +101,8 @@ function CardRow({ source }: { source: RowSource }) {
 
   async function press(item: CardItem) {
     if (!marked.has(item.id)) return setMark(item.id, true)
-    const key = savedWriteKey()
-    if (!key) return setProblem('Turn on editing at the lists below to check these off.')
     try {
-      await source.finish(item.id, key)
+      await source.finish(item.id)
       setProblem('')
       setMark(item.id, false)
       reload()

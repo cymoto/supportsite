@@ -9,7 +9,6 @@ import {
   tomorrowSectionId,
   type CalendarEvent,
 } from './lists'
-import { savedWriteKey } from './writeKey'
 
 type View =
   | { kind: 'loading' }
@@ -42,20 +41,16 @@ export function CalendarRow() {
   }, [])
 
   async function connect() {
-    const key = savedWriteKey()
-    if (!key) return setProblem('Turn on editing at the lists below to connect your calendar.')
     try {
-      window.location.href = await startCalendarSignIn(key)
+      window.location.href = await startCalendarSignIn()
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "Couldn't start the Google sign-in")
     }
   }
 
   async function disconnect() {
-    const key = savedWriteKey()
-    if (!key) return setProblem('Turn on editing at the lists below to disconnect.')
     if (!window.confirm('Disconnect Google Calendar from this site?')) return
-    await disconnectCalendar(key).catch(() => undefined)
+    await disconnectCalendar().catch(() => undefined)
     load()
   }
 

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { announceCalendarChange } from './calendarChanges'
 import { addCalendarEvent, type NewCalendarEvent } from './lists'
-import { savedWriteKey } from './writeKey'
 
 const TIME_ZONE = 'America/Los_Angeles'
 
@@ -79,11 +78,9 @@ export function AddEventDialog({ open, onClose }: { open: boolean; onClose: () =
 
   async function save(submitEvent: FormEvent) {
     submitEvent.preventDefault()
-    const key = savedWriteKey()
-    if (!key) return setMessage({ kind: 'error', text: 'Turn on editing at the lists below to add events.' })
     setSaving(true)
     try {
-      await addCalendarEvent(form, key)
+      await addCalendarEvent(form)
       announceCalendarChange()
       setMessage({ kind: 'done', text: `Added "${form.title}" to your calendar.` })
       window.setTimeout(onClose, 1200)

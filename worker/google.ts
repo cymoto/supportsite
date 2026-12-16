@@ -10,6 +10,8 @@ import { startSession, type GuardEnv } from './guard'
 export type GoogleEnv = GuardEnv & {
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
+  /** No longer typed by anyone: it's only the base of the key that encrypts the calendar refresh token. */
+  WRITE_KEY?: string
 }
 
 const REDIRECT_URI = 'https://sup.cycat.dev/api/google/callback'

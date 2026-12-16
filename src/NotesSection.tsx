@@ -6,11 +6,11 @@ const AUTOSAVE_DELAY_MS = 1000
 
 type SaveState = 'saved' | 'unsaved' | 'saving' | 'failed'
 
-/** A free-form notes box at the bottom. With editing on, it saves itself a second after you stop typing. */
-export function NotesSection({ writeKey }: { writeKey: string }) {
+/** A free-form notes box. It saves itself a second after you stop typing. */
+export function NotesSection() {
   const [text, setText] = useState<string | null>(null)
   const [loadError, setLoadError] = useState('')
-  const saveState = useAutosave(text, writeKey)
+  const saveState = useAutosave(text)
 
   useEffect(() => {
     loadNotes()
@@ -29,12 +29,11 @@ export function NotesSection({ writeKey }: { writeKey: string }) {
             className="text-box notes-box"
             value={text}
             onChange={(event) => setText(event.target.value)}
-            readOnly={!writeKey}
-            placeholder={writeKey ? 'Write anything here.' : 'Turn on editing above to write here.'}
+            placeholder="Write anything here."
             aria-label="Notes"
             maxLength={50_000}
           />
-          {writeKey && <p className="soft notes-status">{saveStateText(saveState)}</p>}
+          <p className="soft notes-status">{saveStateText(saveState)}</p>
         </>
       )}
     </section>
@@ -45,12 +44,12 @@ export function NotesSection({ writeKey }: { writeKey: string }) {
  * Saves the text a moment after it stops changing. Skips the first value (the one just loaded),
  * so opening the page doesn't save anything.
  */
-function useAutosave(text: string | null, writeKey: string): SaveState {
+function useAutosave(text: string | null): SaveState {
   const [state, setState] = useState<SaveState>('saved')
   const loadedText = useRef<string | null>(null)
 
   useEffect(() => {
-    if (text === null || !writeKey) return
+    if (text === null) return
     if (loadedText.current === null) {
       loadedText.current = text
       return
@@ -58,12 +57,12 @@ function useAutosave(text: string | null, writeKey: string): SaveState {
     setState('unsaved')
     const timer = setTimeout(() => {
       setState('saving')
-      saveNotes(text, writeKey)
+      saveNotes(text)
         .then(() => setState('saved'))
         .catch(() => setState('failed'))
     }, AUTOSAVE_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [text, writeKey])
+  }, [text])
 
   return state
 }

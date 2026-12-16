@@ -20,9 +20,11 @@ My pick-me-up page at https://sup.cycat.dev, in the same black and teal look as 
 
 ## Editing the lists
 
-Adding and removing need the editing key, which is the Worker secret `WRITE_KEY`
-(set it in Cloudflare: Workers & Pages > supportsite > Settings > Variables and Secrets).
-On the page, type the same key once in the box above the lists; it's saved in that browser.
+Anyone signed in with Google can add and remove. Write requests must also come from the site's own page
+(the Worker checks the `Origin` header), so no other site can make a signed-in browser change anything.
+
+The Worker secret `WRITE_KEY` is no longer typed anywhere. It stays set because the key that encrypts
+the Google Calendar refresh token is derived from it.
 
 ## Running it locally
 
@@ -38,12 +40,6 @@ npm run build && npx wrangler dev                         # page + API at http:/
 ## Deploying
 
 Deploys as the Cloudflare Worker `supportsite` (see `wrangler.jsonc`). Every push to main redeploys it.
-
-## Guessing protection
-
-Wrong editing keys are counted per address (table `failed_tries`).
-After 5 wrong tries the address is locked out for 15 minutes; each wrong try after that
-doubles the lockout, up to a day. A right try clears the count, and a quiet day forgets it.
 
 ## Google Calendar
 

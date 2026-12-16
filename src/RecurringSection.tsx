@@ -19,7 +19,7 @@ const EMPTY_TEXT: Record<Period, string> = { daily: 'No daily to-dos yet.', week
  * weekly ones at midnight going into Monday, Los Angeles time (the server only counts a tick made
  * this day or week). The x removes it for good.
  */
-export function RecurringSection({ period, writeKey }: { period: Period; writeKey: string }) {
+export function RecurringSection({ period }: { period: Period }) {
   const [items, setItems] = useState<RecurringTodo[] | null>(null)
   const [loadError, setLoadError] = useState('')
 
@@ -45,16 +45,14 @@ export function RecurringSection({ period, writeKey }: { period: Period; writeKe
   return (
     <section className="list-section" id={recurringSectionId(period)}>
       <h2>{TITLES[period]}</h2>
-      {writeKey && (
-        <QuickAddForm placeholder={`Add to ${TITLES[period]}`} onAdd={(title) => addRecurring(title, period, writeKey).then(changed)} />
-      )}
+      <QuickAddForm placeholder={`Add to ${TITLES[period]}`} onAdd={(title) => addRecurring(title, period).then(changed)} />
       {loadError && <p className="error">Couldn't load this list: {loadError}</p>}
       {!items && !loadError && <p className="soft">Loading...</p>}
       {items && items.length === 0 && <p className="soft">{EMPTY_TEXT[period]}</p>}
       {items && items.length > 0 && (
         <ul className="list">
           {items.map((item) => (
-            <RecurringRow key={item.id} item={item} period={period} writeKey={writeKey} onChange={changed} />
+            <RecurringRow key={item.id} item={item} period={period} onChange={changed} />
           ))}
         </ul>
       )}
@@ -63,9 +61,9 @@ export function RecurringSection({ period, writeKey }: { period: Period; writeKe
 }
 
 /** One recurring to-do: a box that crosses it out for today, and an x that removes it. */
-type RowProps = { item: RecurringTodo; period: Period; writeKey: string; onChange: () => void }
+type RowProps = { item: RecurringTodo; period: Period; onChange: () => void }
 
-function RecurringRow({ item, period, writeKey, onChange }: RowProps) {
+function RecurringRow({ item, period, onChange }: RowProps) {
   const [busy, setBusy] = useState(false)
 
   async function run(change: () => Promise<void>) {
@@ -82,26 +80,22 @@ function RecurringRow({ item, period, writeKey, onChange }: RowProps) {
   return (
     <li className={item.checked ? 'todo-row list-row done' : 'todo-row list-row'}>
       <label>
-        {writeKey && (
-          <input
-            type="checkbox"
-            checked={item.checked}
-            disabled={busy}
-            onChange={(event) => run(() => setRecurringChecked(item.id, event.target.checked, writeKey))}
-          />
-        )}
+        <input
+          type="checkbox"
+          checked={item.checked}
+          disabled={busy}
+          onChange={(event) => run(() => setRecurringChecked(item.id, event.target.checked))}
+        />
         <span>{item.title}</span>
       </label>
-      {writeKey && (
-        <button
-          className="small-button remove-x"
-          disabled={busy}
-          onClick={() => run(() => removeRecurring(item.id, writeKey))}
-          aria-label={`Remove ${item.title} from ${TITLES[period]}`}
-        >
-          ×
-        </button>
-      )}
+      <button
+        className="small-button remove-x"
+        disabled={busy}
+        onClick={() => run(() => removeRecurring(item.id))}
+        aria-label={`Remove ${item.title} from ${TITLES[period]}`}
+      >
+        ×
+      </button>
     </li>
   )
 }

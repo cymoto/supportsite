@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { savedWriteKey } from './writeKey'
 
 type Props = {
   open: boolean
   /** Which list, for the heading and the box, like "Daily to do". */
   listName: string
-  onAdd: (title: string, key: string) => Promise<void>
+  onAdd: (title: string) => Promise<void>
   onClose: () => void
 }
 
@@ -29,12 +28,10 @@ export function QuickAddDialog({ open, listName, onAdd, onClose }: Props) {
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    const key = savedWriteKey()
-    if (!key) return setProblem('Turn on editing at the lists below to add things.')
     if (!title.trim()) return
     setSaving(true)
     try {
-      await onAdd(title.trim(), key)
+      await onAdd(title.trim())
       onClose()
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "Couldn't add it")

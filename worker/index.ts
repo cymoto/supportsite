@@ -5,34 +5,34 @@
 //   GET    /api/login        sends the browser to Google's sign-in (open)
 //   GET    /api/google/callback  Google sends the browser back here, for the login and the calendar
 //   GET    /api/lists        every list, newest first     (needs session)
-//   GET    /api/key-check    is the editing key right?    (needs key)
-//   POST   /api/items        add { list, title }          (needs key)
-//   DELETE /api/items/:id    remove one item              (needs key)
+//   POST   /api/items        add { list, title }          (writes)
+//   DELETE /api/items/:id    remove one item              (writes)
 //   GET    /api/todos?list=  the to-do or shopping list, oldest first (needs session)
-//   POST   /api/todos        add { title, list }          (needs key; list is todo or shopping)
-//   DELETE /api/todos/:id    check one off (deletes it)   (needs key)
+//   POST   /api/todos        add { title, list }          (writes; list is todo or shopping)
+//   DELETE /api/todos/:id    check one off (deletes it)   (writes)
 //   GET    /api/recurring    daily + weekly to-dos        (needs session)
-//   POST   /api/recurring    add { title, period }        (needs key)
-//   PUT    /api/recurring/:id  { checked } for this day/week (needs key)
-//   DELETE /api/recurring/:id  remove from the list       (needs key)
+//   POST   /api/recurring    add { title, period }        (writes)
+//   PUT    /api/recurring/:id  { checked } for this day/week (writes)
+//   DELETE /api/recurring/:id  remove from the list       (writes)
 //   GET    /api/notes        the notes text               (needs session)
-//   PUT    /api/notes        save { body }                (needs key)
+//   PUT    /api/notes        save { body }                (writes)
 //   GET    /api/headline     the note at the top          (needs session)
-//   PUT    /api/headline     save { body }                (needs key)
+//   PUT    /api/headline     save { body }                (writes)
 //   GET    /api/google/status    { configured, connected } (needs session)
 //   GET    /api/google/today     today's calendar events   (needs session)
 //   GET    /api/google/tomorrow  tomorrow's calendar events (needs session)
-//   POST   /api/google/start     -> { url } for Google sign-in (needs key)
+//   POST   /api/google/start     -> { url } for Google sign-in (writes)
 //   GET    /api/google/callback  Google sends the browser back here (checked by one-time state)
-//   POST   /api/google/disconnect  forget and revoke       (needs key)
-//   POST   /api/google/events  add { title, date, start, end, location, description } (needs key)
+//   POST   /api/google/disconnect  forget and revoke       (writes)
+//   POST   /api/google/events  add { title, date, start, end, location, description } (writes)
 //
 // Every route but /api/session, /api/login and /api/google/callback needs the session cookie that
-// signing in with Google gives. Only the Google Cloud app's test users can sign in. Writing also needs the editing key (Worker secret WRITE_KEY),
-// sent as "Authorization: Bearer <key>". Wrong codes and keys lock the sender's address out for a while.
+// signing in with Google gives. Only the Google Cloud app's test users can sign in.
+// "(writes)" routes also need the request to come from this site's own page (its Origin header),
+// so no other site, not even another cycat.dev subdomain, can make a signed-in browser write.
 
 import { addEvent, canAddEvents, disconnect, finishSignIn, isConfigured, startLoginSignIn, isConnected, startSignIn, todaysEvents, tomorrowsEvents, type GoogleEnv, type NewEvent } from './google'
-import { hasSession, tryKey, type TryResult } from './guard'
+import { hasSession } from './guard'
 
 type Env = GoogleEnv
 
@@ -75,10 +75,8 @@ async function route(request: Request, path: string, env: Env): Promise<Response
   if (request.method === 'GET' && path === '/api/google/today') return googleDay(env, todaysEvents)
   if (request.method === 'GET' && path === '/api/google/tomorrow') return googleDay(env, tomorrowsEvents)
 
-  const denied = await checkKey(request, env)
-  if (denied) return denied
+  if (!isFromThisSite(request)) return json({ error: 'Writes must come from the site itself' }, 403)
 
-  if (request.method === 'GET' && path === '/api/key-check') return json({ ok: true })
   if (request.method === 'POST' && path === '/api/items') return addItem(request, env)
 
   const removeMatch = path.match(/^\/api\/items\/(\d+)$/)
@@ -345,24 +343,9 @@ async function startLogin(env: Env): Promise<Response> {
   return new Response(null, { status: 302, headers: { Location: start.url, 'Set-Cookie': start.cookie } })
 }
 
-/** A 401, 429 or 503 response when the request can't write, or null when it can. */
-async function checkKey(request: Request, env: Env): Promise<Response | null> {
-  if (!env.WRITE_KEY) return json({ error: 'The WRITE_KEY secret is not set on the Worker yet' }, 503)
-  const sent = request.headers.get('Authorization')?.replace(/^Bearer /, '') ?? ''
-  const result = await tryKey(env, request, 'write', sent, env.WRITE_KEY)
-  return result.outcome === 'right' ? null : refusal(result, 'Wrong editing key')
-}
-
-/** The answer to a wrong or locked-out try. */
-function refusal(result: Exclude<TryResult, { outcome: 'right' }>, wrongMessage: string): Response {
-  if (result.outcome === 'wrong') return json({ error: wrongMessage, triesLeft: result.triesLeft }, 401)
-  const minutes = Math.ceil(result.retryAfterSeconds / 60)
-  const reason = 'Too many wrong tries.'
-  return json(
-    { error: `${reason} Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`, retryAfterSeconds: result.retryAfterSeconds },
-    429,
-    { 'Retry-After': String(result.retryAfterSeconds) },
-  )
+/** True when the browser says the request came from this site's own page. */
+function isFromThisSite(request: Request): boolean {
+  return request.headers.get('Origin') === new URL(request.url).origin
 }
 
 function isListName(value: unknown): value is ListName {

@@ -4,12 +4,11 @@ import { addItem, type ListKey } from './lists'
 type Props = {
   list: ListKey
   label: string
-  writeKey: string
   onAdded: () => void
 }
 
 /** A text box and Add button for one list. */
-export function AddItemForm({ list, label, writeKey, onAdded }: Props) {
+export function AddItemForm({ list, label, onAdded }: Props) {
   const [title, setTitle] = useState('')
   const [problem, setProblem] = useState('')
   const [saving, setSaving] = useState(false)
@@ -19,7 +18,7 @@ export function AddItemForm({ list, label, writeKey, onAdded }: Props) {
     if (!title.trim()) return
     setSaving(true)
     try {
-      await addItem(list, title, writeKey)
+      await addItem(list, title)
       setTitle('')
       setProblem('')
       onAdded()

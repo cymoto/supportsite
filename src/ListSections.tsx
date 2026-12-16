@@ -1,12 +1,10 @@
 import { useState } from 'react'
 import { AddItemForm } from './AddItemForm'
-import { EditKeyBar } from './EditKeyBar'
 import { NotesSection } from './NotesSection'
 import { RecurringSection } from './RecurringSection'
 import { TodoSection } from './TodoSection'
 import { TomorrowSection } from './TomorrowSection'
 import { listSections, matching, notesSectionId, removeItem, sectionId, shoppingSectionId, type ListItem, type ListSection, type Lists } from './lists'
-import { savedWriteKey } from './writeKey'
 
 /** The sections with no other way to reach them from the top, in page order. To do and the calendar have their own links. */
 const todoButtons = [
@@ -43,18 +41,16 @@ export function ListButtons() {
   )
 }
 
-/** The bottom of the page: the editing key, a live search, and every list. */
+/** The bottom of the page: shopping, notes, tomorrow, a live search, and every list. */
 export function ListArea({ lists, onChange }: { lists: Lists | null; onChange: () => void }) {
   const [search, setSearch] = useState('')
-  const [writeKey, setWriteKey] = useState(savedWriteKey)
 
   if (!lists) return <p className="soft block">Loading the lists...</p>
 
   return (
     <div className="list-area">
-      <EditKeyBar writeKey={writeKey} onKeyChange={setWriteKey} />
-      <TodoSection writeKey={writeKey} list="shopping" />
-      <NotesSection writeKey={writeKey} />
+      <TodoSection list="shopping" />
+      <NotesSection />
       <TomorrowSection />
       <h2 className="lists-heading">Lists</h2>
       <input
@@ -72,13 +68,12 @@ export function ListArea({ lists, onChange }: { lists: Lists | null; onChange: (
           section={section}
           items={matching(lists[section.key], search)}
           search={search}
-          writeKey={writeKey}
           onChange={onChange}
         />
       ))}
-      <TodoSection writeKey={writeKey} />
-      <RecurringSection period="daily" writeKey={writeKey} />
-      <RecurringSection period="weekly" writeKey={writeKey} />
+      <TodoSection />
+      <RecurringSection period="daily" />
+      <RecurringSection period="weekly" />
     </div>
   )
 }
@@ -87,19 +82,18 @@ type SectionProps = {
   section: ListSection
   items: ListItem[]
   search: string
-  writeKey: string
   onChange: () => void
 }
 
-function ListSectionView({ section, items, search, writeKey, onChange }: SectionProps) {
+function ListSectionView({ section, items, search, onChange }: SectionProps) {
   return (
     <section className="list-section" id={sectionId(section.key)}>
       <h2>{section.label}</h2>
-      {writeKey && <AddItemForm list={section.key} label={section.label} writeKey={writeKey} onAdded={onChange} />}
+      <AddItemForm list={section.key} label={section.label} onAdded={onChange} />
       {items.length > 0 ? (
         <ul className="list">
           {items.map((item) => (
-            <ListRow key={item.id} item={item} writeKey={writeKey} onRemoved={onChange} />
+            <ListRow key={item.id} item={item} onRemoved={onChange} />
           ))}
         </ul>
       ) : (
@@ -112,14 +106,14 @@ function ListSectionView({ section, items, search, writeKey, onChange }: Section
   )
 }
 
-/** One title, with a Remove button when editing is on. */
-function ListRow({ item, writeKey, onRemoved }: { item: ListItem; writeKey: string; onRemoved: () => void }) {
+/** One title, with a Remove button. */
+function ListRow({ item, onRemoved }: { item: ListItem; onRemoved: () => void }) {
   const [removing, setRemoving] = useState(false)
 
   async function remove() {
     setRemoving(true)
     try {
-      await removeItem(item.id, writeKey)
+      await removeItem(item.id)
       onRemoved()
     } catch (error) {
       alertProblem(error)
@@ -130,11 +124,9 @@ function ListRow({ item, writeKey, onRemoved }: { item: ListItem; writeKey: stri
   return (
     <li className="list-row">
       <span>{item.title}</span>
-      {writeKey && (
-        <button className="small-button" onClick={remove} disabled={removing} aria-label={`Remove ${item.title}`}>
-          {removing ? 'Removing' : 'Remove'}
-        </button>
-      )}
+      <button className="small-button" onClick={remove} disabled={removing} aria-label={`Remove ${item.title}`}>
+        {removing ? 'Removing' : 'Remove'}
+      </button>
     </li>
   )
 }
