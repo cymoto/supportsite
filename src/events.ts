@@ -14,4 +14,10 @@ export const events: UpcomingEvent[] = [
     end: '2027-04-18',
     where: 'San Jose McEnery Convention Center',
   },
+  {
+    name: 'CatCon',
+    start: '2027-08-28',
+    end: '2027-08-29',
+    where: 'Pasadena Convention Center',
+  },
 ]
