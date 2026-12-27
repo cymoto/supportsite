@@ -4,8 +4,10 @@ My pick-me-up page at https://sup.cycat.dev, in the same black and teal look as 
 
 ## What's on the page
 
-- **Sign-in screen:** the motorcycle cat and a "Sign in with Google" button. Google lets only the Google Cloud app's
-  test users finish signing in (the app stays in Testing). The server then gives the browser a session cookie for 30 days.
+- **Sign-in screen:** the motorcycle cat and a "Sign in with Google" button. Only one Google account may sign in: the Worker
+  hashes the email Google returns and compares it with `ALLOWED_EMAIL_SHA256` in `wrangler.jsonc` (Google's Testing mode
+  does not block plain email sign-ins, so this check is what keeps strangers out). The server then gives the browser a
+  session cookie for 30 days.
 - **Headline:** a note to myself at the top. Click it to edit; Enter or clicking away saves, Escape cancels.
 - **Something to do:** a random suggestion (watch an anime, watch a TV show, watch a movie or read a manga) picked from my lists,
   with buttons under it that jump to the Anime, TV, Movies, Manga and Books lists.
@@ -58,7 +60,7 @@ npx wrangler d1 execute supportsite --remote --file migrations/00NN_name.sql
 
 ## Editing
 
-Anyone signed in with Google can add, remove and edit. Write requests must also come from the site's own page
+Only the allowed Google account can sign in, and once signed in it can add, remove and edit. Write requests must also come from the site's own page
 (the Worker checks the `Origin` header), so no other site can make a signed-in browser change anything.
 
 ## Secrets
@@ -69,6 +71,12 @@ Set in Cloudflare: Workers & Pages > supportsite > Settings > Variables and Secr
 | --- | --- |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google and the calendar |
 | `WRITE_KEY` | Nobody types it anymore; it's only the base of the key that encrypts the calendar's refresh token. Changing or deleting it disconnects the calendar. |
+
+## Allowed account
+
+`ALLOWED_EMAIL_SHA256` in `wrangler.jsonc` is the SHA-256 of the one allowed email, in lower case. It's a plain
+var, not a secret. To allow a different account, replace it with the output of
+`printf '%s' 'someone@gmail.com' | sha256sum` and push. If it's missing, nobody can sign in.
 
 ## Google sign-in and Calendar
 

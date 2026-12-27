@@ -5,6 +5,7 @@
 // with a key derived from the WRITE_KEY secret, and never leaves the Worker.
 // Needs Worker secrets GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
 
+import { isAllowedEmail } from './allowedEmail'
 import { startSession, type GuardEnv } from './guard'
 
 export type GoogleEnv = GuardEnv & {
@@ -12,6 +13,8 @@ export type GoogleEnv = GuardEnv & {
   GOOGLE_CLIENT_SECRET?: string
   /** No longer typed by anyone: it's only the base of the key that encrypts the calendar refresh token. */
   WRITE_KEY?: string
+  /** SHA-256 of the one email allowed to sign in (a plain var in wrangler.jsonc; see worker/allowedEmail.ts). */
+  ALLOWED_EMAIL_SHA256?: string
 }
 
 const REDIRECT_URI = 'https://sup.cycat.dev/api/google/callback'
@@ -116,7 +119,7 @@ export async function finishSignIn(request: Request, env: GoogleEnv): Promise<Re
   const tokens = await askGoogleForTokens(env, { grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI })
 
   if (purpose === 'login') {
-    if (!isGoodLogin(env, tokens?.id_token)) return redirect(fail, [clearCookie])
+    if (!(await isGoodLogin(env, tokens?.id_token))) return redirect(fail, [clearCookie])
     return redirect('/', [clearCookie, await startSession(env)])
   }
 
@@ -129,15 +132,17 @@ export async function finishSignIn(request: Request, env: GoogleEnv): Promise<Re
  * True when Google's ID token is for this app, still fresh, and for a verified email.
  * The token came straight from Google's token endpoint over HTTPS, in exchange for a one-time code
  * and our client secret, so its signature doesn't need checking again (OpenID Connect allows this).
- * Who may sign in at all is Google's call: while the app is in Testing, only its test users get a code.
+ * Google lets any account sign in (Testing mode doesn't block plain email sign-ins), so we also check
+ * the email is the one allowed account.
  */
-function isGoodLogin(env: GoogleEnv, idToken: string | undefined): boolean {
+async function isGoodLogin(env: GoogleEnv, idToken: string | undefined): Promise<boolean> {
   const claims = idToken ? readJwtPayload(idToken) : null
   if (!claims) return false
   const fromGoogle = claims.iss === 'https://accounts.google.com' || claims.iss === 'accounts.google.com'
   const forThisApp = claims.aud === env.GOOGLE_CLIENT_ID
   const fresh = typeof claims.exp === 'number' && claims.exp * 1000 > Date.now()
-  return fromGoogle && forThisApp && fresh && claims.email_verified === true
+  const verified = claims.email_verified === true
+  return fromGoogle && forThisApp && fresh && verified && (await isAllowedEmail(claims.email, env.ALLOWED_EMAIL_SHA256))
 }
 
 function readJwtPayload(jwt: string): Record<string, unknown> | null {

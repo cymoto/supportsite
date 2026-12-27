@@ -17,6 +17,10 @@
       "migrations_dir": "migrations"
     }
   ],
+  // SHA-256 of the one email allowed to sign in (worker/allowedEmail.ts). The email itself isn't written here because the repo is public.
+  "vars": {
+    "ALLOWED_EMAIL_SHA256": "5b0520cce2457c2892981a9baf0aa93cdd61d9ee8ea53a7784a9d1fbd44a2077"
+  },
   "routes": [
     { "pattern": "sup.cycat.dev", "custom_domain": true }
   ]
