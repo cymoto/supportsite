@@ -169,6 +169,14 @@ h2 { font-size: 22px; margin-bottom: 16px; }
   text-align: center;
 }
 
+.workout-link {
+  display: inline-block;
+  width: 100%;
+  max-width: 340px;
+  color: inherit;
+  text-decoration: none;
+}
+
 .workout-cat {
   width: 100%;
   max-width: 340px;
