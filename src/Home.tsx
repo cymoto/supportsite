@@ -18,7 +18,7 @@ export function Home() {
     <main className="page" id="top">
       <Headline />
       <SuggestionCard lists={lists} />
-      <Navigation />
+      <Navigation onListChange={reload} />
       <CalendarRow />
       <TodoCardRows />
       <WorkoutCat />

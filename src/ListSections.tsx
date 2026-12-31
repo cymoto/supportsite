@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { AddItemForm } from './AddItemForm'
+import { QuickAddDialog } from './QuickAddDialog'
 import { NotesSection } from './NotesSection'
 import { RecurringSection } from './RecurringSection'
 import { TodoSection } from './TodoSection'
 import { TomorrowSection } from './TomorrowSection'
-import { listSections, matching, notesSectionId, removeItem, sectionId, shoppingSectionId, type ListItem, type ListSection, type Lists } from './lists'
+import { addItem, listSections, matching, notesSectionId, removeItem, sectionId, shoppingSectionId, type ListItem, type ListSection, type Lists } from './lists'
 
 /** The sections with no other way to reach them from the top, in page order. To do and the calendar have their own links. */
 const todoButtons = [
@@ -14,9 +15,10 @@ const todoButtons = [
 
 /**
  * Navigation, right under Something to do: Shopping list and Notes, then one button per
- * watch/read list (Anime, TV, Movies, Manga, Books). The to-do rows link to their own sections.
+ * watch/read list (Anime, TV, Movies, Manga, Books), each with a + on its right quarter that adds
+ * straight to that list. The to-do rows link to their own sections.
  */
-export function Navigation() {
+export function Navigation({ onListChange }: { onListChange: () => void }) {
   return (
     <nav aria-label="Navigation" className="navigation">
       <p className="eyebrow">Navigation</p>
@@ -29,12 +31,40 @@ export function Navigation() {
       </div>
       <div className="list-buttons">
         {listSections.map((section) => (
-          <a key={section.key} className="card button-card" href={`#${sectionId(section.key)}`}>
-            {section.label}
-          </a>
+          <ListButton key={section.key} section={section} onAdded={onListChange} />
         ))}
       </div>
     </nav>
+  )
+}
+
+/**
+ * One list button, split in two: the left three quarters jumps to the list,
+ * the right quarter is a + that opens a pop-up to add a title straight to it.
+ */
+function ListButton({ section, onAdded }: { section: ListSection; onAdded: () => void }) {
+  const [adding, setAdding] = useState(false)
+
+  async function add(title: string) {
+    await addItem(section.key, title)
+    onAdded()
+  }
+
+  return (
+    <div className="split-button">
+      <a className="card button-card" href={`#${sectionId(section.key)}`}>
+        {section.label}
+      </a>
+      <button
+        type="button"
+        className="card button-card split-plus"
+        onClick={() => setAdding(true)}
+        aria-label={`Add to ${section.label}`}
+      >
+        +
+      </button>
+      <QuickAddDialog open={adding} listName={section.label} onAdd={add} onClose={() => setAdding(false)} />
+    </div>
   )
 }
 

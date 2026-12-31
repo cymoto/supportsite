@@ -15,7 +15,8 @@ My pick-me-up page at https://sup.cycat.dev, in the same black and teal look as 
   and a Tomorrow button.
 - **To-do cards:** sideways rows of cards for Daily to do, Weekly to do and To do. Click a card once for a red X
   (Undo at its top right), twice to check it off. Each row's + adds to that list.
-- **Navigation:** Shopping list and Notes.
+- **Navigation:** Shopping list and Notes, then Anime, TV, Movies, Manga and Books. The right quarter of each list
+  button is a + that opens a small pop-up to add a title straight to that list.
 - **The middle:** a cat with dumbbells (it and its line link to https://fitness.cycat.dev), events to look forward to with a countdown, and a "you can always..." list.
 - **Lower down:** Shopping list, Notes (saves itself a second after you stop typing), Tomorrow on your calendar,
   then the lists with live search (Anime, TV, Movies, Manga, Books), To do, Daily to do (unchecks at midnight

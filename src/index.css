@@ -575,3 +575,18 @@ body { -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
 }
 
 .small-button:disabled, .small-button:disabled:hover { background: rgba(20, 184, 166, 0.2); }
+
+/* ---------- List buttons with a + on the right quarter ---------- */
+
+/* Left three quarters jump to the list; the right quarter is the + that opens the add pop-up. */
+.split-button { display: grid; grid-template-columns: 3fr 1fr; }
+.split-button > .button-card:first-child { border-radius: 6px 0 0 6px; border-right-width: 1px; }
+.split-plus {
+  justify-content: center;
+  padding: 0;
+  border-radius: 0 6px 6px 0;
+  border-left-width: 1px;
+  color: var(--teal);
+  font-size: 24px;
+}
+@media (pointer: coarse) { .split-plus { font-size: 28px; min-width: 44px; } }
