@@ -589,4 +589,9 @@ body { -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
   color: var(--teal);
   font-size: 24px;
 }
-@media (pointer: coarse) { .split-plus { font-size: 28px; min-width: 44px; } }
+/* Phones and touch screens: the + goes under its button, full width, so it's easy to tap. */
+@media (pointer: coarse), (max-width: 600px) {
+  .split-button { grid-template-columns: 1fr; }
+  .split-button > .button-card:first-child { border-radius: 6px 6px 0 0; border-right-width: 2px; border-bottom-width: 1px; }
+  .split-plus { border-radius: 0 0 6px 6px; border-left-width: 2px; border-top-width: 1px; min-height: 44px; font-size: 28px; }
+}
