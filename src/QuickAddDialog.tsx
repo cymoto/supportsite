@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { resetZoom } from './resetZoom'
 
 type Props = {
   open: boolean
@@ -41,7 +42,10 @@ export function QuickAddDialog({ open, listName, onAdd, onClose }: Props) {
   }
 
   return (
-    <dialog ref={dialogRef} className="card event-dialog quick-add-dialog" onClose={onClose} aria-label={`Add to ${listName}`}>
+    <dialog ref={dialogRef} className="card event-dialog quick-add-dialog" onClose={() => {
+        resetZoom()
+        onClose()
+      }} aria-label={`Add to ${listName}`}>
       <form className="event-form" onSubmit={save}>
         <h2>Add to {listName}</h2>
         <input

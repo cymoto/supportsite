@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { resetZoom } from './resetZoom'
 import { announceCalendarChange } from './calendarChanges'
 import { addCalendarEvent, type NewCalendarEvent } from './lists'
 
@@ -92,7 +93,10 @@ export function AddEventDialog({ open, onClose }: { open: boolean; onClose: () =
   }
 
   return (
-    <dialog ref={dialogRef} className="card event-dialog" onClose={onClose} aria-labelledby="add-event-title">
+    <dialog ref={dialogRef} className="card event-dialog" onClose={() => {
+        resetZoom()
+        onClose()
+      }} aria-labelledby="add-event-title">
       <form className="event-form" onSubmit={save} onKeyDown={enterMovesOn}>
         <h2 id="add-event-title">Add to calendar</h2>
         <Field label="Title">
