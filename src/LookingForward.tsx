@@ -3,7 +3,9 @@ import { events, type UpcomingEvent } from './events'
 
 /** Events coming up, each with a days-until counter. */
 export function LookingForward() {
-  const upcoming = events.filter((event) => daysUntil(event.end) >= 0)
+  const upcoming = events
+    .filter((event) => daysUntil(event.end) >= 0)
+    .sort((a, b) => a.start.localeCompare(b.start))
   if (upcoming.length === 0) return null
 
   return (
@@ -36,10 +38,16 @@ function countdownText(days: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'} to go`
 }
 
-/** "April 16 to 18, 2027" for a range inside one month. */
+/** "April 16 to 18, 2027", or "July 28 to August 8, 2027" when the range crosses a month. */
 function formatDateRange(start: string, end: string): string {
-  const [year, month, startDay] = start.split('-').map(Number)
-  const endDay = Number(end.split('-')[2])
-  const monthName = new Date(Date.UTC(year, month - 1, 1)).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })
-  return `${monthName} ${startDay} to ${endDay}, ${year}`
+  const [year, startMonth, startDay] = start.split('-').map(Number)
+  const [, endMonth, endDay] = end.split('-').map(Number)
+  const startText = `${monthName(year, startMonth)} ${startDay}`
+  const endText = endMonth === startMonth ? `${endDay}` : `${monthName(year, endMonth)} ${endDay}`
+  return `${startText} to ${endText}, ${year}`
+}
+
+/** "July" for month 7. */
+function monthName(year: number, month: number): string {
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' })
 }
