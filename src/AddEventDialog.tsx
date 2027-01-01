@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { isTouchScreen } from './touchScreen'
 import { announceCalendarChange } from './calendarChanges'
 import { addCalendarEvent, type NewCalendarEvent } from './lists'
 
@@ -96,7 +97,7 @@ export function AddEventDialog({ open, onClose }: { open: boolean; onClose: () =
       <form className="event-form" onSubmit={save} onKeyDown={enterMovesOn}>
         <h2 id="add-event-title">Add to calendar</h2>
         <Field label="Title">
-          <input className="text-box" value={form.title} onChange={(e) => change('title', e.target.value)} maxLength={200} enterKeyHint="next" required autoFocus />
+          <input className="text-box" value={form.title} onChange={(e) => change('title', e.target.value)} maxLength={200} enterKeyHint="next" required autoFocus={!isTouchScreen()} />
         </Field>
         <Field label="Date (MM/DD/YYYY)">
           <input className="text-box" value={form.date} onChange={(e) => typeDate(e.target.value)} onFocus={(e) => e.target.select()} inputMode="numeric" enterKeyHint="next" placeholder="MM/DD/YYYY" required />

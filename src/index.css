@@ -527,12 +527,12 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 button, a, input[type='checkbox'] { touch-action: manipulation; }
 body { -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
 
-/* The page never zooms on phones (the viewport tag pins it at 1x), so a pop-up's box doesn't zoom the page in.
-   Nothing may stick out sideways either, or the phone would show the page zoomed out. */
+/* Nothing may stick out sideways, or the phone shows the page zoomed out. Pop-up boxes stay at 16px
+   (below) and don't grab the cursor on phones, so opening a pop-up doesn't zoom the page in. */
 html, body { overflow-x: clip; }
 
-/* The pop-up's boxes stay at 16px so iPhones don't zoom in when you tap one. */
-.event-field .text-box { font-size: 16px; }
+/* The pop-up's boxes stay at 16px so phones don't zoom in when you tap one. */
+.event-dialog .text-box, .event-dialog textarea, .event-dialog select { font-size: 16px; }
 
 /* The pop-up scrolls inside itself when the phone keyboard takes half the screen. */
 .event-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }

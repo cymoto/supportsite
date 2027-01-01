@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { isTouchScreen } from './touchScreen'
 
 type Props = {
   open: boolean
@@ -52,7 +53,7 @@ export function QuickAddDialog({ open, listName, onAdd, onClose }: Props) {
           placeholder={`Add to ${listName}`}
           aria-label={`Add to ${listName}`}
           maxLength={200}
-          autoFocus
+          autoFocus={!isTouchScreen()}
         />
         {problem && <p className="error">{problem}</p>}
         <div className="event-actions">
