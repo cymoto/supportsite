@@ -528,7 +528,7 @@ button, a, input[type='checkbox'] { touch-action: manipulation; }
 body { -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
 
 /* Nothing may stick out sideways, or the phone shows the page zoomed out. Pop-up boxes stay at 16px
-   (below) and don't grab the cursor on phones, so opening a pop-up doesn't zoom the page in. */
+   (below) so a phone doesn't zoom in on them; popupZoom.ts zooms back out if it does anyway. */
 html, body { overflow-x: clip; }
 
 /* The pop-up's boxes stay at 16px so phones don't zoom in when you tap one. */

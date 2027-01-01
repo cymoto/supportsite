@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { isTouchScreen } from './touchScreen'
+import { openPopup, zoomBackOut } from './popupZoom'
 
 type Props = {
   open: boolean
@@ -22,7 +22,7 @@ export function QuickAddDialog({ open, listName, onAdd, onClose }: Props) {
     if (open && !dialog.open) {
       setTitle('')
       setProblem('')
-      dialog.showModal()
+      openPopup(dialog)
     }
     if (!open && dialog.open) dialog.close()
   }, [open])
@@ -42,7 +42,10 @@ export function QuickAddDialog({ open, listName, onAdd, onClose }: Props) {
   }
 
   return (
-    <dialog ref={dialogRef} className="card event-dialog quick-add-dialog" onClose={onClose} aria-label={`Add to ${listName}`}>
+    <dialog ref={dialogRef} className="card event-dialog quick-add-dialog" onClose={() => {
+        zoomBackOut()
+        onClose()
+      }} aria-label={`Add to ${listName}`}>
       <form className="event-form" onSubmit={save}>
         <h2>Add to {listName}</h2>
         <input
@@ -53,7 +56,6 @@ export function QuickAddDialog({ open, listName, onAdd, onClose }: Props) {
           placeholder={`Add to ${listName}`}
           aria-label={`Add to ${listName}`}
           maxLength={200}
-          autoFocus={!isTouchScreen()}
         />
         {problem && <p className="error">{problem}</p>}
         <div className="event-actions">
