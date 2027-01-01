@@ -524,7 +524,7 @@ h2 { font-size: 22px; margin-bottom: 16px; }
 /* ---------- Phones and touch screens ---------- */
 
 /* No double-tap zoom on buttons, so two quick taps on a to-do card count as two taps. */
-button, a, input[type='checkbox'] { touch-action: manipulation; }
+button, a, input, textarea, select { touch-action: manipulation; } /* also stops Firefox zooming in on a tapped box; pinch still works */
 body { -webkit-tap-highlight-color: transparent; overflow-wrap: break-word; }
 
 /* Nothing may stick out sideways, or the phone shows the page zoomed out. Pop-up boxes stay at 16px
